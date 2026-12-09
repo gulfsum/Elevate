@@ -9,3 +9,8 @@ node_modules/
 coverage/
 *.log
 .DS_Store
+out/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts

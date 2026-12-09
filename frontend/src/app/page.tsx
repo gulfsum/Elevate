@@ -1,0 +1,98 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { HelpButton, Logo } from "@/components/AppShell";
+import { ButtonLink } from "@/components/ui";
+import { get } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+
+interface Plan { key: string; name: string; monthly_aed: number; annual_aed: number; features: string[]; pricing_note: string | null }
+
+const PILLARS = [
+  { n: "01", title: "Understand", body: "Recognised screening questionnaires, like the PHQ-9 and GAD-7, alongside gentle reflective questions. Your answers are explained clearly and responsibly, never as a diagnosis." },
+  { n: "02", title: "Heal with intention", body: "Structured 4 to 24 week programmes built from evidence-informed approaches such as CBT, behavioural activation, ACT and self-compassion. You choose the focus and the pace." },
+  { n: "03", title: "Become stronger", body: "Daily check-ins, journaling and progress over time, with measured changes kept separate from interpretation. No invented percentages." },
+];
+
+export default function Landing() {
+  const { user } = useAuth();
+  const [plans, setPlans] = useState<Plan[]>([]);
+  useEffect(() => { get("/subscriptions/plans").then((d) => setPlans(d.plans)).catch(() => {}); }, []);
+  return (
+    <div className="min-h-dvh">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+        <Logo />
+        <nav className="flex items-center gap-2 sm:gap-4 text-sm">
+          <HelpButton className="px-3 sm:px-4" />
+          {user ? <ButtonLink href="/dashboard" size="sm">Open Elevate</ButtonLink> : <>
+            <Link href="/login" className="hidden px-2 text-ink-soft hover:text-ink sm:inline">Sign in</Link>
+            <ButtonLink href="/register" size="sm">Get started</ButtonLink>
+          </>}
+        </nav>
+      </header>
+
+      <main>
+        <section className="mx-auto max-w-6xl px-5 pb-20 pt-16 sm:px-8 sm:pt-28">
+          <p className="fade-in mb-6 text-xs font-medium uppercase tracking-[0.2em] text-sage">Project Elevate</p>
+          <h1 className="fade-in max-w-4xl text-5xl leading-[1.05] text-ink sm:text-7xl">Understand yourself.<br />Heal with intention.<br /><span className="text-sage">Become stronger.</span></h1>
+          <p className="fade-in mt-8 max-w-xl text-lg leading-relaxed text-ink-soft">A private, thoughtful space for mental wellbeing: recognised screenings, structured programmes, a reflective AI companion and progress you can actually see.</p>
+          <div className="fade-in mt-10 flex flex-wrap gap-3">
+            <ButtonLink href={user ? "/dashboard" : "/register"} size="lg">Begin privately</ButtonLink>
+            <ButtonLink href="#how" variant="secondary" size="lg">How it works</ButtonLink>
+          </div>
+          <p className="mt-6 text-sm text-muted">Not an emergency service. If you're in danger, <Link href="/help" className="underline">get help now</Link>.</p>
+        </section>
+
+        <section id="how" className="border-y border-line bg-paper">
+          <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 md:grid-cols-3">
+            {PILLARS.map((p) => (
+              <div key={p.n}>
+                <p className="mb-4 font-display text-sm text-sage">{p.n}</p>
+                <h2 className="mb-3 text-2xl text-ink">{p.title}</h2>
+                <p className="leading-relaxed text-ink-soft">{p.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 md:grid-cols-2">
+          <div>
+            <h2 className="mb-4 text-3xl text-ink">Clinical integrity, by design</h2>
+            <p className="leading-relaxed text-ink-soft">We only use screening questionnaires whose licences allow it, reproduced exactly as published. Every exercise links to its evidence, its limitations and when professional care is the better route. Specialised trauma therapies are explained, never imitated.</p>
+          </div>
+          <ul className="flex flex-col gap-4 text-ink-soft">
+            {["Screening results are never presented as a diagnosis", "Safety support is free on every plan, always", "Crisis detection runs on clear rules, not only AI", "Your journal and conversations are encrypted, and never used to train AI without your consent", "Export or delete your data at any time"].map((t) => (
+              <li key={t} className="flex gap-3 border-b border-line pb-4"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sage" />{t}</li>
+            ))}
+          </ul>
+        </section>
+
+        {plans.length > 0 && (
+          <section className="border-t border-line bg-beige/40">
+            <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+              <h2 className="mb-2 text-3xl text-ink">Simple plans</h2>
+              <p className="mb-10 text-ink-soft">Start free. Upgrade when it helps. Cancel in one step.</p>
+              <div className="grid gap-4 md:grid-cols-3">
+                {plans.map((p) => (
+                  <div key={p.key} className={`rounded-[1.25rem] border bg-paper p-6 ${p.key === "premium" ? "border-sage" : "border-line"}`}>
+                    <h3 className="text-xl text-ink">{p.name}</h3>
+                    <p className="mt-3 text-3xl text-ink">AED {p.monthly_aed}<span className="text-base text-muted">/month</span></p>
+                    {p.annual_aed > 0 && <p className="text-sm text-muted">or AED {p.annual_aed}/year</p>}
+                    <ul className="mt-6 flex flex-col gap-2 text-sm text-ink-soft">{p.features.map((f) => <li key={f}>— {f}</li>)}</ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 text-sm text-muted sm:flex-row sm:justify-between sm:px-8">
+          <p>© {new Date().getFullYear()} Project Elevate. Supports wellbeing; does not replace professional care.</p>
+          <div className="flex gap-5"><Link href="/legal/privacy">Privacy</Link><Link href="/legal/terms">Terms</Link><Link href="/help">Crisis support</Link></div>
+        </div>
+      </footer>
+    </div>
+  );
+}

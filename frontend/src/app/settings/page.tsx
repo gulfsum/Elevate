@@ -1,0 +1,99 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { AppShell } from "@/components/AppShell";
+import { Button, Card, ErrorText, Field, Input, Loading, Notice, PageHeader, Select } from "@/components/ui";
+import { ApiError, get, patch, post } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { useApi } from "@/lib/useApi";
+
+const CONSENTS: [string, string, string][] = [
+  ["ai_processing", "AI companion", "Send your companion messages to our AI provider to generate replies."],
+  ["research_and_model_training", "Improve Elevate", "Use anonymised, aggregated data to improve the service and train models."],
+  ["email_reminders", "Reminders", "Occasional email reminders."],
+];
+
+export default function Settings() {
+  return <AppShell><SettingsInner /></AppShell>;
+}
+
+function SettingsInner() {
+  const me = useApi<any>("/users/me");
+  const { reload, setUser } = useAuth();
+  const router = useRouter();
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pw, setPw] = useState({ current_password: "", new_password: "" });
+  const [del, setDel] = useState({ password: "", confirm: "" });
+  if (me.loading || !me.data) return <Loading />;
+  const p = me.data;
+
+  async function wrap(fn: () => Promise<any>, ok: string) {
+    setError(null); setMsg(null);
+    try { await fn(); setMsg(ok); me.reload(); reload(); } catch (e) { setError(e instanceof ApiError ? e.message : "Something went wrong."); }
+  }
+  async function exportData() {
+    const data = await get("/users/me/export");
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `elevate-export-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader eyebrow="Settings" title="Settings & privacy" />
+      {msg && <Notice tone="sage">{msg}</Notice>}
+      <ErrorText error={error} />
+      <Card className="flex flex-col gap-4">
+        <h2 className="text-xl">Profile</h2>
+        <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
+          wrap(() => patch("/users/me", { display_name: f.get("display_name"), country: f.get("country"), language: f.get("language"), programme_intensity: f.get("intensity") }), "Profile saved."); }}>
+          <Field label="Preferred name" htmlFor="dn"><Input id="dn" name="display_name" defaultValue={p.display_name} maxLength={80} /></Field>
+          <Field label="Country (for crisis numbers)" htmlFor="c"><Select id="c" name="country" defaultValue={p.country}><option value="AE">United Arab Emirates</option><option value="SA">Saudi Arabia</option><option value="GB">United Kingdom</option><option value="US">United States</option><option value="XX">Other</option></Select></Field>
+          <Field label="Language" htmlFor="l"><Select id="l" name="language" defaultValue={p.language}><option value="en">English</option><option value="ar">العربية</option></Select></Field>
+          <Field label="Programme intensity" htmlFor="i"><Select id="i" name="intensity" defaultValue={p.programme_intensity}><option value="light">Light</option><option value="standard">Standard</option><option value="intensive">Intensive</option></Select></Field>
+          <div><Button type="submit">Save profile</Button></div>
+        </form>
+      </Card>
+
+      <Card>
+        <h2 className="mb-1 text-xl">Privacy choices</h2>
+        <p className="mb-4 text-sm text-muted">Your conversations and journal are never used to train AI models unless you opt in below.</p>
+        <div className="flex flex-col gap-3">
+          {CONSENTS.map(([k, l, d]) => (
+            <label key={k} className="flex gap-4 rounded-2xl border border-line p-4">
+              <input type="checkbox" className="mt-1 accent-[#4f6b58]" checked={!!p.consents[k]} onChange={(e) => wrap(() => post("/users/consents", { consent_type: k, granted: e.target.checked }), "Privacy choice updated.")} />
+              <span><span className="block font-medium">{l}</span><span className="text-sm text-muted">{d}</span></span>
+            </label>
+          ))}
+        </div>
+      </Card>
+
+      <Card>
+        <h2 className="mb-1 text-xl">Your data</h2>
+        <p className="mb-4 text-sm text-muted">Download everything Elevate stores about you, in a machine-readable format.</p>
+        <Button variant="secondary" onClick={() => wrap(exportData, "Your export has been downloaded.")}>Export my data</Button>
+      </Card>
+
+      <Card>
+        <h2 className="mb-4 text-xl">Change password</h2>
+        <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); wrap(() => post("/auth/change-password", pw), "Password changed. Other sessions were signed out."); }}>
+          <Field label="Current password" htmlFor="cp"><Input id="cp" type="password" autoComplete="current-password" value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} /></Field>
+          <Field label="New password" htmlFor="np"><Input id="np" type="password" autoComplete="new-password" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} /></Field>
+          <div><Button type="submit" variant="secondary">Update password</Button></div>
+        </form>
+      </Card>
+
+      <Card className="border-alert/30">
+        <h2 className="mb-1 text-xl">Delete account</h2>
+        <p className="mb-4 text-sm text-muted">Permanently deletes your account and all your data, and cancels any subscription immediately. This can't be undone.</p>
+        <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); wrap(async () => { await post("/users/me/delete", del); setUser(null); router.replace("/"); }, "Account deleted."); }}>
+          <Field label="Password" htmlFor="dp"><Input id="dp" type="password" value={del.password} onChange={(e) => setDel({ ...del, password: e.target.value })} /></Field>
+          <Field label='Type "DELETE" to confirm' htmlFor="dc"><Input id="dc" value={del.confirm} onChange={(e) => setDel({ ...del, confirm: e.target.value })} /></Field>
+          <div><Button type="submit" variant="danger" disabled={del.confirm !== "DELETE" || !del.password}>Delete my account</Button></div>
+        </form>
+      </Card>
+    </div>
+  );
+}

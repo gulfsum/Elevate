@@ -1,0 +1,14 @@
+import Link from "next/link";
+
+export const metadata = { title: "Privacy Policy" };
+
+export default function Page() {
+  return (
+    <main className="mx-auto max-w-2xl px-5 py-12">
+      <Link href="/" className="text-sm text-muted underline">Back</Link>
+      <h1 className="mb-4 mt-6 text-4xl">Privacy Policy</h1>
+      <p className="mb-6 rounded-xl bg-amber-soft px-4 py-3 text-sm text-amber">Draft placeholder. This document must be written and reviewed by qualified legal counsel (UAE PDPL, GDPR where applicable, health-data rules) before launch.</p>
+      <p className="leading-relaxed text-ink-soft">Project Elevate supports mental wellbeing. It is not a medical device, does not provide diagnosis or treatment, and is not an emergency service.</p>
+    </main>
+  );
+}

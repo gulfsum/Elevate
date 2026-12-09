@@ -27,7 +27,7 @@ class AssessmentSession(Base, TimestampMixin):
     instrument_key: Mapped[str] = mapped_column(String(64), index=True)
     instrument_version: Mapped[str] = mapped_column(String(16))
     kind: Mapped[str] = mapped_column(String(16))  # validated | reflective
-    status: Mapped[str] = mapped_column(String(16), default="in_progress")  # in_progress | paused_for_safety | completed | abandoned
+    status: Mapped[str] = mapped_column(String(24), default="in_progress")  # in_progress | paused_for_safety | completed | abandoned
     answers: Mapped[dict] = mapped_column(EncryptedJSON, default=dict)  # item_key -> value | None(skipped)
     position: Mapped[int] = mapped_column(Integer, default=0)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

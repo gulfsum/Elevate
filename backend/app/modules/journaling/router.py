@@ -1,0 +1,103 @@
+import random
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.core.db import get_db
+from app.core.deps import get_current_user
+from app.modules.journaling.models import JournalEntry
+from app.modules.safety import detector
+from app.modules.safety import service as safety
+from app.modules.subscriptions.entitlements import user_limits
+from app.modules.users.models import User
+
+router = APIRouter(prefix="/journal", tags=["journaling"])
+
+# Guided prompts (Premium+). Written for Elevate; reflective, non-diagnostic.
+PROMPTS = {
+    "gratitude": ["What is one small thing that went okay today?", "Who or what are you grateful for this week, and why?"],
+    "self_compassion": ["What would you say to a close friend going through what you're going through?",
+                        "Where were you hard on yourself today? What would a kinder response sound like?"],
+    "patterns": ["What situation affected your mood today? What thoughts came up?", "Is there a feeling that keeps returning lately? When does it show up?"],
+    "values": ["What mattered to you today? Did you act in line with it?", "What would a meaningful week look like for you?"],
+    "worry": ["What's on your mind right now? Which parts can you act on, and which can you set down?"],
+    "strengths": ["What did you handle better than you expected recently?", "What strengths helped you get through a hard moment?"],
+    "relationships": ["When did you feel connected to someone recently?", "Is there something you need from someone that you haven't said?"],
+}
+TAGS = ("gratitude", "self_compassion", "patterns", "values", "worry", "strengths", "relationships", "sleep", "work", "family")
+
+
+class EntryIn(BaseModel):
+    title: str | None = Field(None, max_length=200)
+    body: str = Field(min_length=1, max_length=20000)
+    prompt: str | None = Field(None, max_length=300)
+    tags: list[str] = Field(default_factory=list, max_length=10)
+    mood: int | None = Field(None, ge=1, le=10)
+
+
+def _out(e: JournalEntry, full: bool = True) -> dict:
+    d = {"id": str(e.id), "title": e.title, "prompt": e.prompt, "tags": e.tags, "mood": e.mood,
+         "created_at": e.created_at.isoformat(), "updated_at": e.updated_at.isoformat()}
+    d["body"] = e.body if full else (e.body[:180] + ("…" if len(e.body) > 180 else ""))
+    return d
+
+
+@router.get("/prompts")
+def prompts(category: str | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if not user_limits(db, user.id)["guided_journaling"]:
+        return {"locked": True, "prompts": [PROMPTS["gratitude"][0]], "categories": []}
+    if category and category in PROMPTS:
+        return {"locked": False, "prompts": PROMPTS[category], "categories": list(PROMPTS)}
+    return {"locked": False, "prompts": [random.choice(v) for v in PROMPTS.values()], "categories": list(PROMPTS)}
+
+
+@router.get("")
+def list_entries(tag: str | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    q = db.query(JournalEntry).filter_by(user_id=user.id).order_by(JournalEntry.created_at.desc())
+    rows = [e for e in q.limit(500) if not tag or tag in (e.tags or [])]
+    return [_out(e, full=False) for e in rows]
+
+
+def _clean_tags(tags: list[str]) -> list[str]:
+    return [t for t in dict.fromkeys(tags) if t in TAGS]
+
+
+@router.post("", status_code=201)
+def create(body: EntryIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    risk = detector.assess_text(f"{body.title or ''} {body.body}")
+    safety.record(db, user.id, "journal", risk)
+    e = JournalEntry(user_id=user.id, title=body.title, body=body.body, prompt=body.prompt, tags=_clean_tags(body.tags), mood=body.mood)
+    db.add(e)
+    db.commit()
+    return {"entry": _out(e), "safety": safety.build_response(risk, user.profile.country if user.profile else None)}
+
+
+def _own(db: Session, user: User, eid: uuid.UUID) -> JournalEntry:
+    e = db.get(JournalEntry, eid)
+    if not e or e.user_id != user.id:
+        raise HTTPException(404, "Entry not found")
+    return e
+
+
+@router.get("/{entry_id}")
+def get_entry(entry_id: uuid.UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return _out(_own(db, user, entry_id))
+
+
+@router.put("/{entry_id}")
+def update(entry_id: uuid.UUID, body: EntryIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    e = _own(db, user, entry_id)
+    risk = detector.assess_text(f"{body.title or ''} {body.body}")
+    safety.record(db, user.id, "journal", risk)
+    e.title, e.body, e.prompt, e.tags, e.mood = body.title, body.body, body.prompt, _clean_tags(body.tags), body.mood
+    db.commit()
+    return {"entry": _out(e), "safety": safety.build_response(risk, user.profile.country if user.profile else None)}
+
+
+@router.delete("/{entry_id}")
+def delete(entry_id: uuid.UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    db.delete(_own(db, user, entry_id))
+    db.commit()
+    return {"ok": True}

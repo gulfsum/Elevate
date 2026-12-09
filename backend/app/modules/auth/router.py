@@ -32,15 +32,25 @@ class LoginIn(BaseModel):
     password: str = Field(max_length=128)
 
 
-def _set_session(response: Response, db: Session, user: User, request: Request, family_id: uuid.UUID | None = None) -> None:
+def is_mobile(request: Request) -> bool:
+    return request.headers.get("x-elevate-client") == "mobile"
+
+
+def _set_session(response: Response, db: Session, user: User, request: Request, family_id: uuid.UUID | None = None) -> dict:
+    """Web: tokens in httpOnly cookies. Mobile (X-Elevate-Client: mobile): tokens returned in the body
+    for secure device storage (iOS Keychain / Android Keystore), no cookies."""
     s = get_settings()
     raw, hashed = new_refresh_token()
     db.add(RefreshToken(user_id=user.id, token_hash=hashed, family_id=family_id or uuid.uuid4(),
                         expires_at=utcnow() + timedelta(days=s.refresh_token_days),
                         user_agent=(request.headers.get("user-agent") or "")[:255]))
+    access = create_access_token(str(user.id), user.role)
+    if is_mobile(request):
+        return {"access_token": access, "refresh_token": raw, "token_type": "bearer", "expires_in": s.access_token_minutes * 60}
     common = dict(httponly=True, secure=s.cookie_secure, samesite="lax", domain=s.cookie_domain)
-    response.set_cookie(ACCESS_COOKIE, create_access_token(str(user.id), user.role), max_age=s.access_token_minutes * 60, path="/", **common)
+    response.set_cookie(ACCESS_COOKIE, access, max_age=s.access_token_minutes * 60, path="/", **common)
     response.set_cookie(REFRESH_COOKIE, raw, max_age=s.refresh_token_days * 86400, path="/api/auth", **common)
+    return {}
 
 
 def _clear_session(response: Response) -> None:
@@ -75,9 +85,9 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
     for ctype in ("terms_and_privacy", "sensitive_data_processing"):
         db.add(Consent(user_id=user.id, consent_type=ctype, granted=True, version=CONSENT_TYPES[ctype]["version"]))
     audit(db, "auth.register", actor_id=user.id, ip=client_ip(request))
-    _set_session(response, db, user, request)
+    tokens = _set_session(response, db, user, request)
     db.commit()
-    return user_out(user)
+    return user_out(user) | tokens
 
 
 @router.post("/login")
@@ -92,15 +102,19 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         raise HTTPException(401, "Email or password is incorrect.")
     user.last_login_at = utcnow()
     audit(db, "auth.login", actor_id=user.id, ip=client_ip(request))
-    _set_session(response, db, user, request)
+    tokens = _set_session(response, db, user, request)
     db.commit()
-    return user_out(user)
+    return user_out(user) | tokens
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str | None = None
 
 
 @router.post("/refresh")
-def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
+def refresh(request: Request, response: Response, body: RefreshIn | None = None, db: Session = Depends(get_db)):
     limit(request, "refresh", 60, 300)
-    raw = request.cookies.get(REFRESH_COOKIE)
+    raw = request.cookies.get(REFRESH_COOKIE) or (body.refresh_token if body else None)
     if not raw:
         raise HTTPException(401, "Not signed in")
     tok = db.query(RefreshToken).filter_by(token_hash=hash_token(raw)).first()
@@ -119,14 +133,14 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     if not user or not user.is_active:
         raise HTTPException(401, "Account unavailable")
     tok.revoked_at = utcnow()
-    _set_session(response, db, user, request, family_id=tok.family_id)
+    tokens = _set_session(response, db, user, request, family_id=tok.family_id)
     db.commit()
-    return user_out(user)
+    return user_out(user) | tokens
 
 
 @router.post("/logout")
-def logout(request: Request, response: Response, db: Session = Depends(get_db)):
-    raw = request.cookies.get(REFRESH_COOKIE)
+def logout(request: Request, response: Response, body: RefreshIn | None = None, db: Session = Depends(get_db)):
+    raw = request.cookies.get(REFRESH_COOKIE) or (body.refresh_token if body else None)
     if raw:
         tok = db.query(RefreshToken).filter_by(token_hash=hash_token(raw)).first()
         if tok:
@@ -158,6 +172,6 @@ def change_password(body: ChangePasswordIn, request: Request, response: Response
     user.password_hash = hash_password(body.new_password)
     db.query(RefreshToken).filter_by(user_id=user.id).update({"revoked_at": utcnow()})
     audit(db, "auth.password_changed", actor_id=user.id, ip=client_ip(request))
-    _set_session(response, db, user, request)
+    tokens = _set_session(response, db, user, request)
     db.commit()
-    return {"ok": True}
+    return {"ok": True} | tokens

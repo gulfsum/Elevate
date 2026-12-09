@@ -68,7 +68,7 @@ def main() -> None:
     # Six weeks of mood check-ins with noise and a gentle upward drift; a few missed days.
     random.seed(7)
     db.execute(delete(MoodEntry).where(MoodEntry.user_id == user.id))
-    for d in range(42, -1, -1):
+    for d in range(42, 0, -1):   # today is left for the visitor to check in
         if d % 9 == 4:
             continue
         t = (42 - d) / 42
@@ -113,7 +113,124 @@ def main() -> None:
     ok(c.post(f"/api/companion/conversations/{conv['id']}/messages", headers=H,
               json={"content": "I keep replaying a conversation with my manager and can't switch off at night."}))
 
+    seed_eunoia(c, db, user)
     print(f"Demo account ready: {EMAIL} / {PASSWORD}")
+
+
+TWINS = [
+    ("maya@demo.eunoia", "Maya", "woman", 1999, {"genres": ["R&B", "Indie"], "artists": ["Frank Ocean", "SZA"], "places": ["Coffee shops", "Beach mornings"],
+     "hobbies": ["Photography", "Reading"], "activities": ["Scenic drives", "Sunset walks"], "languages": ["English", "Arabic"]}, "Usually at a café with a film camera."),
+    ("omar@demo.eunoia", "Omar", "man", 1996, {"genres": ["R&B", "Arabic"], "artists": ["Frank Ocean", "Fairuz"], "places": ["Coffee shops"],
+     "hobbies": ["Cooking", "Padel"], "activities": ["Scenic drives"], "movies": ["About Time"], "languages": ["Arabic", "English"]}, "Weekend breakfast spots are my thing."),
+    ("noor@demo.eunoia", "Noor", "nonbinary", 1998, {"genres": ["Indie", "Alternative"], "artists": ["Bon Iver", "SZA"], "places": ["Bookshops", "Beach mornings"],
+     "hobbies": ["Reading", "Journaling"], "activities": ["Sunset walks"], "languages": ["English"]}, None),
+    ("sam@demo.eunoia", "Sam", "undisclosed", 1994, {"genres": ["Alternative"], "artists": ["Coldplay"], "places": ["Parks"],
+     "hobbies": ["Photography"], "activities": ["Hiking"], "languages": ["English"]}, None),
+]
+
+
+def seed_eunoia(c, db, user) -> None:  # noqa: ANN001
+    """2.0-2.3 demo data: check-in feelings, activities, thoughts, soundtrack, comfort list, letter, Wrapped, cycle, Twin."""
+    from app.modules.activities.models import ActivityFeedback
+    from app.modules.comfort.models import ComfortRevisit
+    from app.modules.daily_thought.models import Thought, ThoughtFavourite
+    from app.modules.journaling.models import JournalEntry
+    from app.modules.letters.router import last_month
+    from app.modules.mood_tracking.models import MoodEntry
+    from app.modules.programmes.models import Goal
+    from app.modules.soundtrack.models import DailyPlaylist, SavedTrack
+    from app.modules.users.models import User
+    import uuid as _uuid
+
+    now = datetime.now(timezone.utc)
+    user.created_at = now - timedelta(days=90)
+    month = last_month()
+    y, m = map(int, month.split("-"))
+    nov = lambda d: datetime(y, m, d, 18, 0, tzinfo=timezone.utc)  # noqa: E731
+    random.seed(11)
+    tagpool = [[], [], ["tired"], ["stressed"], ["energetic"], ["tired", "stressed"], []]
+    for e in db.query(MoodEntry).filter_by(user_id=user.id):
+        e.feeling = "great" if e.mood >= 8 else "good" if e.mood >= 6 else "okay" if e.mood >= 5 else "not_great" if e.mood >= 3 else "struggling"
+        e.feeling_tags = random.choice(tagpool)
+    db.commit()
+
+    for day, key, rating in ((3, "watch_sunset", 5), (6, "morning_walk", 4), (10, "beach_visit", 5), (15, "new_cafe", 4), (19, "cook_new", 3), (24, "morning_walk", 5)):
+        db.add(ActivityFeedback(user_id=user.id, activity_key=key, action="completed", rating=rating, created_at=nov(day)))
+    thoughts = db.query(Thought).limit(40).all()
+    for t, d in ((thoughts[3], 8), (thoughts[17], 21)):
+        db.add(ThoughtFavourite(user_id=user.id, thought_id=t.id, created_at=nov(d)))
+    g = db.query(Goal).filter_by(user_id=user.id).first()
+    g.status, g.completed_at = "done", nov(20)
+    db.commit()
+    for d, body in ((5, "Grateful for the sunset at the Corniche tonight. I actually put my phone away."),
+                    (12, "Grateful for karak with Mariam and laughing until our tea went cold."),
+                    (26, "Grateful that I said no to something without feeling awful about it.")):
+        e = ok(c.post("/api/journal", json={"body": body, "kind": "gratitude", "tags": ["gratitude"]}, headers=H))
+        db.get(JournalEntry, _uuid.UUID(e["entry"]["id"])).created_at = nov(d)
+    db.commit()
+
+    ok(c.put("/api/users/me/preferences", headers=H, json={"activities": {"interests": ["outside", "pleasures", "solo_adventure"]}}))
+    ok(c.put("/api/soundtrack/preferences", headers=H, json={"preferences": {"genres": ["rnb", "alternative", "indie", "arabic"],
+        "artists": ["Frank Ocean", "SZA", "Fairuz"], "mood_goal": "either", "discovery": "mix", "languages": ["en", "ar"]}}))
+    for d, k in ((4, "frank-ocean-self-control"), (9, "sza-snooze"), (13, "daniel-caesar-best-part"), (18, "fairuz-kifak-inta"),
+                 (22, "weeknd-die-for-you"), (27, "frank-ocean-pink-white")):
+        db.add(SavedTrack(user_id=user.id, track_key=k, created_at=nov(d)))
+    for d in range(1, 29, 3):
+        db.add(DailyPlaylist(user_id=user.id, day=date(y, m, d), track_keys=["frank-ocean-self-control", "sza-snooze", "lana-love", "coldplay-yellow", "khalid-location"],
+                             meta={"title": "Quiet hours.", "line": "", "description": "", "mood": random.choice(["quiet_evenings", "quiet_evenings", "nostalgia"]), "feeling": None}))
+    db.commit()
+
+    items = [("places", "Saadiyat Beach at sunrise", "The quiet before the city wakes up.", True, True),
+             ("pleasures", "Karak on the Corniche", "Especially in the evening breeze.", False, True),
+             ("entertainment", "About Time (the film)", "Always makes me want to slow down.", True, False),
+             ("music", "Frank Ocean, Blonde", "Late drives.", False, False),
+             ("people", "Mariam", "My sister. Always picks up.", True, False),
+             ("reminders", "I moved to a new city alone and built a life here.", None, False, False)]
+    ids = {}
+    for cat, title, desc, fav, easy in items:
+        r = ok(c.post("/api/comfort/items", headers=H, json={"category": cat, "title": title, "description": desc, "favourite": fav, "easy_to_reach": easy}))
+        ids[title] = r["item"]["id"]
+    for d, t in ((7, "Saadiyat Beach at sunrise"), (16, "Karak on the Corniche"), (23, "Saadiyat Beach at sunrise")):
+        db.add(ComfortRevisit(user_id=user.id, item_id=_uuid.UUID(ids[t]), category="places" if "Beach" in t else "pleasures", on=date(y, m, d)))
+    db.commit()
+
+    ok(c.put("/api/letters/permission", headers=H, json={"consent": True, "style": "gentle",
+        "sources": {"journal": True, "mood": True, "activities": True, "goals": True, "milestones": True, "comfort": True}}))
+    ok(c.post("/api/letters/generate", headers=H, json={"month": month}))
+    ok(c.put("/api/wrapped/preferences", headers=H, json={"consent": True, "sources": {k: True for k in ("mood", "journal", "activities", "music", "thoughts", "comfort", "goals")}}))
+    ok(c.post("/api/wrapped/generate", headers=H, json={"month": month}))
+
+    ok(c.post("/api/wellness/cycle/enable", headers=H, json={"consent": True}))
+    for back in (50, 22):   # next period estimated about a week after recording
+        st = date.today() - timedelta(days=back)
+        ok(c.post("/api/wellness/cycle/periods", headers=H, json={"start_date": st.isoformat(), "end_date": (st + timedelta(days=4)).isoformat(), "flow": "medium", "symptoms": ["cramps"]}))
+
+    # Twin: Layla plus illustrative people in Abu Dhabi (labelled as illustrative in the preview).
+    db.query(User).filter(User.email.like("%@demo.eunoia")).delete(synchronize_session=False)
+    db.commit()
+    ok(c.post("/api/twin/activate", headers=H, json={"consent": True, "birth_date": "1996-03-14", "nickname": "Layla", "city": "abu_dhabi",
+        "gender": "woman", "discover": ["everyone"], "bio": "Sunrise walks, R&B and a good karak.",
+        "interests": {"genres": ["R&B", "Indie", "Arabic"], "artists": ["Frank Ocean", "SZA", "Fairuz"], "places": ["Coffee shops", "Beach mornings"],
+                      "hobbies": ["Photography", "Reading"], "activities": ["Scenic drives", "Sunset walks"], "movies": ["About Time"], "languages": ["English", "Arabic"]}}))
+    others = {}
+    for email, name, gender, yr, interests, bio in TWINS:
+        oc = TestClient(app, base_url="http://localhost")
+        ok(oc.post("/api/auth/register", json={"display_name": name, "email": email, "password": PASSWORD, "accept_terms": True, "accept_sensitive_data": True}, headers=H))
+        ok(oc.post("/api/users/onboarding", headers=H, json={"display_name": name, "age_range": "25-34", "country": "AE", "wellness_goals": ["stress"],
+            "programme_intensity": "standard", "daily_minutes": 10, "consent_ai_processing": False, "acknowledged_not_emergency_service": True}))
+        ok(oc.post("/api/twin/activate", headers=H, json={"consent": True, "birth_date": f"{yr}-06-01", "nickname": name, "city": "abu_dhabi", "gender": gender,
+            "discover": ["everyone"], "interests": interests, "bio": bio, "visibility": {"gender": gender in ("woman", "man", "nonbinary")}}))
+        others[name] = oc
+    lay_id = str(user.id)
+    # Omar and Layla are connected, with a short chat; Noor has sent Layla a request.
+    rq = ok(others["Omar"].post("/api/twin/requests", headers=H, json={"to_id": lay_id}))
+    ok(c.post(f"/api/twin/requests/{rq['id']}/accept", headers=H))
+    conn = ok(c.get("/api/twin/connections"))[0]["id"]
+    ok(others["Omar"].post(f"/api/twin/connections/{conn}/messages", headers=H, json={"body": "Hi Layla! Fellow Frank Ocean fan. Blonde or Channel Orange?"}))
+    ok(c.post(f"/api/twin/connections/{conn}/messages", headers=H, json={"body": "Blonde, always. Self Control on a late drive is unbeatable."}))
+    ok(others["Omar"].post(f"/api/twin/connections/{conn}/messages", headers=H, json={"body": "Agreed. Also, karak on the Corniche is underrated."}))
+    ok(others["Noor"].post("/api/twin/requests", headers=H, json={"to_id": lay_id}))
+    db.commit()
 
 
 if __name__ == "__main__":

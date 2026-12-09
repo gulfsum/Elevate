@@ -15,3 +15,4 @@ playwright-report/
 *.tsbuildinfo
 next-env.d.ts
 frontend/demo/dist/
+dump.rdb

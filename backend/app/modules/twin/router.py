@@ -40,6 +40,8 @@ HOW = {
 SAFETY_TIPS = ["Meet in public places and tell someone you trust where you're going.",
                "Keep chatting in EUNOIA until you feel comfortable. Never share financial details.",
                "If anything feels off, you can block and report. We review every report."]
+GENDER_LABELS = {"woman": "Woman", "man": "Man", "nonbinary": "Non-binary", "undisclosed": "Prefer not to say",
+                 "self_describe": "Self-describe"}
 VIS_FIELDS = ("age", "gender", "city", "photo", "bio") + matching.INTEREST_FIELDS
 REPORT_REASONS = ("harassment", "spam", "inappropriate", "fake_profile", "underage", "safety_concern", "other")
 CONTACT_RE = re.compile(r"(https?://|www\.|\b[\w.+-]+@[\w-]+\.[\w.]+\b|(?:\+?\d[\s-]?){8,}|\b(snap|insta|whatsapp|telegram)\b)", re.I)
@@ -97,7 +99,7 @@ def card(me: TwinProfile, other: TwinProfile, connected: bool = False) -> dict:
     out = {"id": str(other.user_id), "nickname": other.nickname,
            "age": _age(other.birth_date) if v.get("age", True) else None,
            "city": matching.city_label(other.city) if v.get("city", True) else None,
-           "gender": (other.gender_custom if other.gender == "self_describe" else other.gender)
+           "gender": (other.gender_custom if other.gender == "self_describe" else GENDER_LABELS.get(other.gender))
            if v.get("gender", False) and other.gender != "undisclosed" else None,
            "photo": other.photo if v.get("photo", True) else None, "bio": other.bio if v.get("bio", True) else None,
            "interests": {f: (other.interests or {}).get(f, []) for f in matching.INTEREST_FIELDS if v.get(f, True)},
@@ -121,8 +123,7 @@ def overview(db: Session = Depends(get_db), user: User = Depends(get_current_use
     return {"status": "not_started" if not p else ("paused" if not p.discoverable else "active"), "explainer": EXPLAINER, "how": HOW,
             "safety_tips": SAFETY_TIPS, "profile": _my_out(p) if p else None, "pending_requests": pending,
             "options": {"cities": {k: v[0] for k, v in matching.CITIES.items()},
-                        "genders": {"woman": "Woman", "man": "Man", "nonbinary": "Non-binary", "undisclosed": "Prefer not to say",
-                                    "self_describe": "Self-describe"},
+                        "genders": GENDER_LABELS,
                         "discover": {"everyone": "Everyone", "women": "Women", "men": "Men", "nonbinary": "Non-binary people"},
                         "fields": list(VIS_FIELDS), "report_reasons": REPORT_REASONS},
             "demo_label": None}

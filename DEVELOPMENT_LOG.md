@@ -52,6 +52,20 @@ Items marked **[confirm]** are guesses or hypotheses for Aser to confirm.
 
 ---
 
+## 10 December 2026: EUNOIA 2.0 to 2.3
+
+- 2.0: four tabs (Today, Companion, Journal, Progress), everything else under More; Daily Thought; activity engine; optional Women's Wellness (cycle); first-week reveal.
+- 2.1: Your Soundtrack (99 curated real songs, links out to Spotify, Apple Music and YouTube Music; optional Spotify PKCE connection, tokens encrypted and server-side only), My Comfort List, A Letter to Myself (consent, per-source and per-entry exclusions, editable, export).
+- 2.2: Monthly Wrapped (real data only, private by default, share cards only for non-sensitive slides the person picks).
+- 2.3: EUNOIA Twin, behind `FEATURE_TWIN` (off in production by default). Same city only, adults only, two-way gender/discovery matching, mutual acceptance before messaging, block, report, rate limits, moderation queue, deletion. `tests/test_twin_boundary.py` proves Twin code and queries never touch wellness data.
+- Preview: `scripts/seed_demo` then `scripts/record_demo_fixtures` (re-seed before re-recording), then `npm run build:demo`. Twin people in the preview are illustrative and labelled as such.
+
+### Before Twin can launch
+- An age-assurance provider (self-declared birth date is not enough), legal review per launch country, and staffed moderation for reports.
+- Spotify extended quota (development-mode apps are limited to 25 users).
+
+---
+
 ## Mobile apps and the App Store
 
 Aser wants Elevate on the App Store and Google Play. This section records how the build is prepared for that, and the

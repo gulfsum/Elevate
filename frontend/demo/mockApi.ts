@@ -7,6 +7,7 @@ import fx from "./fixtures.json";
 
 const F: any = structuredClone(fx);
 const G: Record<string, any> = Object.fromEntries(Object.entries(F.gets).map(([k, v]: any) => [k, v.body]));
+const STATUS: Record<string, number> = Object.fromEntries(Object.entries(F.gets).map(([k, v]: any) => [k, v.status]));
 const demoUser = G["/auth/me"];
 let user: any = null; // start signed out so the landing page and sign-up are visible
 const sessions: Record<string, any> = {};
@@ -140,11 +141,34 @@ for (const [k, v] of Object.entries(G)) {
   for (let i = 1; i < msgs.length; i++) if (msgs[i].role === "assistant") msgs[i].content = sampleReply(msgs[i - 1].content);
 }
 
+
+// ---------- EUNOIA 2.0-2.3 ----------
+// Twin people in the preview are illustrative, not real members.
+G["/twin"] && (G["/twin"].demo_label = "Illustrative demo");
+const markDemo = (x: any) => { if (x && typeof x === "object" && "nickname" in x && "compatibility" in x) x.demo = true; };
+function walk(o: any, f: (x: any) => void) {
+  if (!o || typeof o !== "object") return;
+  f(o);
+  for (const v of Array.isArray(o) ? o : Object.values(o)) walk(v, f);
+}
+for (const [k, v] of Object.entries(G)) if (k.startsWith("/twin")) walk(v, markDemo);
+const setSaved = (key: string, saved: boolean) =>
+  walk(G, (x) => { if (x.key === key && "saved" in x && "artist" in x) x.saved = saved; });
+const findTrack = (key: string) => { let t: any = null; walk(G, (x) => { if (!t && x.key === key && "artist" in x) t = x; }); return t; };
+const textResponses: Record<string, string> = F.texts ?? {};
+const monthOf = (p: string) => p.split("/")[2];
+const twinPeople = () => {
+  const out: any[] = [];
+  walk(G, (x) => { if (x && x.nickname && x.compatibility) out.push(x); });
+  return out;
+};
+
 // ---------- request handler ----------
 function handle(method: string, path: string, body: any): any {
   const [p, qs = ""] = path.split("?");
   const q = new URLSearchParams(qs);
   const m = (re: RegExp) => p.match(re);
+  let mm: RegExpMatchArray | null = null;
 
   if (p === "/health") return { status: "ok" };
   if (p === "/subscriptions/plans" || p.startsWith("/safety/resources")) return G[p] ?? G["/safety/resources"];
@@ -214,7 +238,7 @@ function handle(method: string, path: string, body: any): any {
     sessions[s.id] = s;
     return view(s);
   }
-  let mm = m(/^\/assessments\/sessions\/([^/]+)\/(answer|back|safety-check|complete|abandon)$/);
+  mm = m(/^\/assessments\/sessions\/([^/]+)\/(answer|back|safety-check|complete|abandon)$/);
   if (mm) {
     const s = sessions[mm[1]];
     if (!s) throw new HttpError(404, "Assessment not found");
@@ -257,6 +281,206 @@ function handle(method: string, path: string, body: any): any {
   mm = m(/^\/programmes\/goals\/all\/([^/]+)$/);
   if (mm) { const g = G["/programmes/goals/all"].find((x: any) => x.id === mm![1]); Object.assign(g, body, body.status === "completed" ? { completed_at: now() } : {}); return g; }
 
+
+  // ---- Today: one-tap check-in (responses recorded for each feeling) ----
+  if (p === "/mood/quick") {
+    const f = F.quick?.[body.feeling] ? body.feeling : "okay";
+    const keep = { letter: G["/today"]?.letter, wrapped: G["/today"]?.wrapped };
+    for (const [k, v] of Object.entries(F.after[f])) G[k] = structuredClone(v);
+    Object.assign(G["/today"], keep);
+    return { ...F.quick[f], safety: detect(body.note) };
+  }
+  mm = m(/^\/thoughts\/([^/]+)\/favourite$/);
+  if (mm) {
+    const fav = method === "PUT";
+    walk(G, (x) => { if (x.id === mm![1] && "favourite" in x && "text" in x) x.favourite = fav; });
+    const t = G["/thoughts/today"];
+    if (fav && t?.id === mm[1] && !G["/thoughts/favourites"].some((x: any) => x.id === t.id)) G["/thoughts/favourites"].unshift({ ...t, favourite: true });
+    if (!fav) G["/thoughts/favourites"] = G["/thoughts/favourites"].filter((x: any) => x.id !== mm![1]);
+    return { ok: true };
+  }
+  if (m(/^\/activities\/[^/]+\/feedback$/)) return { ok: true };
+  if (p === "/users/me/preferences" && method === "PUT") {
+    const cur = G[p] || {};
+    for (const [k, v] of Object.entries(body)) cur[k] = v && typeof v === "object" && !Array.isArray(v) ? { ...cur[k], ...v } : v;
+    G[p] = cur; return { preferences: cur };
+  }
+
+  // ---- Your Soundtrack ----
+  mm = m(/^\/soundtrack\/saved\/([^/]+)$/);
+  if (mm) {
+    const saved = method === "PUT";
+    setSaved(mm[1], saved);
+    const list = G["/soundtrack/saved"] ?? [];
+    G["/soundtrack/saved"] = saved ? [{ ...findTrack(mm[1]), saved: true }, ...list.filter((t: any) => t.key !== mm![1])] : list.filter((t: any) => t.key !== mm![1]);
+    return { ok: true, saved };
+  }
+  mm = m(/^\/soundtrack\/today\/replace\/([^/]+)$/);
+  if (mm) {
+    const today = G["/soundtrack"].today;
+    const inList = new Set(today.tracks.map((t: any) => t.key));
+    const pool = [...(G["/soundtrack/discover"]?.tracks ?? []), ...Object.entries(G).filter(([k]) => k.startsWith("/soundtrack/moods/")).flatMap(([, v]: any) => v.tracks)];
+    const next = pool.find((t: any) => !inList.has(t.key));
+    if (next) today.tracks = today.tracks.map((t: any) => (t.key === mm![1] ? next : t));
+    return today;
+  }
+  if (m(/^\/soundtrack\/tracks\/[^/]+\/opened$/)) return { ok: true };
+  if (p === "/soundtrack/preferences") { G["/soundtrack"].preferences = body.preferences; G["/soundtrack"].setup = { done: true, completed: true }; return { ok: true, preferences: body.preferences }; }
+  if (p === "/soundtrack/preferences/skip") { G["/soundtrack"].setup = { done: true, completed: false }; return { ok: true }; }
+  if (p.startsWith("/soundtrack/connect/") || p.startsWith("/soundtrack/today/save-to/"))
+    throw new HttpError(400, "Connecting Spotify is turned off in the preview. In the app, this signs you in with Spotify and saves today's playlist to your account.");
+
+  // ---- My Comfort List ----
+  const C = G["/comfort"];
+  if (p === "/comfort/items" && method === "POST") {
+    const it = { id: uid(), notes: null, photo: null, favourite: false, private: false, easy_to_reach: false, created_at: now(), ...body };
+    C.items.unshift(it); return { item: it, safety: detect(`${body.title} ${body.description ?? ""} ${body.notes ?? ""}`) };
+  }
+  mm = m(/^\/comfort\/items\/([^/]+)(\/favourite|\/revisited)?$/);
+  if (mm) {
+    const it = C.items.find((x: any) => x.id === mm![1]);
+    if (mm[2] === "/revisited") return { ok: true };
+    if (method === "DELETE") { C.items = C.items.filter((x: any) => x.id !== mm![1]); return { ok: true }; }
+    if (it) Object.assign(it, body);
+    return { item: it, safety: detect(`${body.title ?? ""} ${body.description ?? ""} ${body.notes ?? ""}`) };
+  }
+  if (p === "/comfort/categories" && method === "POST") {
+    const c = { key: `custom-${uid()}`, title: body.name, hint: "Your own category.", icon: "✨", custom: true };
+    C.categories.push(c); return c;
+  }
+  mm = m(/^\/comfort\/categories\/([^/]+)$/);
+  if (mm) {
+    if (method === "DELETE") C.categories = C.categories.filter((c: any) => c.key !== mm![1]);
+    else { const c = C.categories.find((x: any) => x.key === mm![1]); if (c) c.title = body.name; }
+    return { ok: true };
+  }
+
+  // ---- A Letter to Myself ----
+  const L = G["/letters"];
+  if (p === "/letters/permission") { L.permission = { enabled: true, sources: body.sources, style: body.style }; return { ok: true }; }
+  if (p === "/letters/permission/revoke") { L.permission.enabled = false; if (body.delete_letters) L.archive = []; return { ok: true }; }
+  if (p === "/letters/exclusions") {
+    walk(G, (x) => { if (x.source_type === body.source_type && x.source_id === body.source_id && "excluded" in x) x.excluded = body.excluded; });
+    return { ok: true };
+  }
+  if (p === "/letters/generate") {
+    const mo = body.month || L.suggested_month;
+    const lt = G[`/letters/${mo}`];
+    if (!lt) throw new HttpError(422, "There isn't enough from that month to write a letter yet.");
+    if (!L.archive.some((x: any) => x.month === mo)) L.archive.unshift({ ...lt });
+    return lt;
+  }
+  mm = m(/^\/letters\/(\d{4}-\d{2})\/export$/);
+  if (mm) return textResponses[p] ?? "";
+  mm = m(/^\/letters\/(\d{4}-\d{2})$/);
+  if (mm && method === "PUT") { Object.assign(G[p], { sections: body.sections, intentions: body.intentions, edited: true }); return G[p]; }
+  if (mm && method === "DELETE") { L.archive = L.archive.filter((x: any) => x.month !== mm![1]); return { ok: true }; }
+
+  // ---- Monthly Wrapped ----
+  const Wr = G["/wrapped"];
+  if (p === "/wrapped/preferences") { Object.assign(Wr, { enabled: true, selected: body.sources }); return { ok: true }; }
+  if (p === "/wrapped/preferences/off") { Wr.enabled = false; return { ok: true }; }
+  if (p === "/wrapped/generate") {
+    const w = G[`/wrapped/${body.month || Wr.suggested_month}`];
+    if (!w) throw new HttpError(422, "Wrapped needs a few check-ins from that month first.");
+    return w;
+  }
+  mm = m(/^\/wrapped\/(\d{4}-\d{2})\/(save|share)$/);
+  if (mm) {
+    const w = G[`/wrapped/${mm[1]}`];
+    if (mm[2] === "save") { w.saved = true; const a = Wr.archive.find((x: any) => x.month === mm![1]); if (a) a.saved = true; return { ok: true }; }
+    const ok = new Set(w.slides.filter((x: any) => x.shareable).map((x: any) => x.key));
+    const bad = body.slides.filter((k: string) => !ok.has(k));
+    if (bad.length) throw new HttpError(422, "Those slides are private and can't be shared: " + bad.join(", "));
+    w.shared_slides = body.slides; return { shared_slides: body.slides };
+  }
+  mm = m(/^\/wrapped\/(\d{4}-\d{2})\/card\/([^/]+)$/);
+  if (mm) {
+    if (!(G[`/wrapped/${mm[1]}`].shared_slides ?? []).includes(mm[2])) throw new HttpError(403, "Choose this slide to share first.");
+    return F.cards[p];
+  }
+  mm = m(/^\/wrapped\/(\d{4}-\d{2})$/);
+  if (mm && method === "DELETE") { Wr.archive = Wr.archive.filter((x: any) => x.month !== mm![1]); return { ok: true }; }
+
+  // ---- EUNOIA Twin (illustrative people only) ----
+  const T = G["/twin"];
+  if (p === "/twin/activate" || p === "/twin/profile" && method === "PUT") {
+    const { consent, birth_date, ...rest } = body;
+    Object.assign(T.profile, rest); T.status = "active"; return { ok: true };
+  }
+  if (p === "/twin/profile" && method === "DELETE") throw new HttpError(400, "Deleting is turned off in the preview. In the app, this removes your Twin profile, connections and messages for good.");
+  if (p === "/twin/city/detect") return { city: "abu_dhabi", label: "Abu Dhabi", note: "Only your city is kept. Your exact location is never stored." };
+  if (p === "/twin/pause") { T.profile.discoverable = !body.paused; G["/twin/discover"].paused = !!body.paused; return { ok: true }; }
+  mm = m(/^\/twin\/profiles\/([^/]+)\/action$/);
+  if (mm) {
+    const D = G["/twin/discover"];
+    const person = D.profiles.find((x: any) => x.id === mm![1]);
+    if (body.action === "skip") D.profiles = D.profiles.filter((x: any) => x.id !== mm![1]);
+    if (body.action === "save" && person && !G["/twin/saved"].some((x: any) => x.id === person.id)) G["/twin/saved"].unshift(person);
+    return { ok: true };
+  }
+  if (p === "/twin/requests" && method === "POST") {
+    G["/twin/requests"].outgoing ??= [];
+    const person = twinPeople().find((x) => x.id === body.to_id);
+    G["/twin/requests"].outgoing.unshift({ id: uid(), to: person, created_at: now(), status: "pending" });
+    return { ok: true, status: "pending" };
+  }
+  mm = m(/^\/twin\/requests\/([^/]+)\/(accept|decline|withdraw)$/);
+  if (mm) {
+    const R = G["/twin/requests"];
+    const rq = R.incoming.find((x: any) => x.id === mm![1]);
+    R.incoming = R.incoming.filter((x: any) => x.id !== mm![1]);
+    T.pending_requests = R.incoming.length;
+    if (rq && mm[2] === "accept") {
+      const id = uid();
+      G["/twin/connections"].unshift({ id, person: { ...rq.from, connected: true }, since: now(), last_message: null, unread: 0 });
+      G[`/twin/connections/${id}/messages`] = { active: true, safety_tips: G[`/twin/connections/${G["/twin/connections"][1]?.id}/messages`]?.safety_tips ?? [], messages: [] };
+    }
+    return { ok: true };
+  }
+  mm = m(/^\/twin\/connections\/([^/]+)\/messages$/);
+  if (mm && method === "POST") {
+    if (/(\+?\d[\d\s-]{7,}\d|@|https?:\/\/|www\.|snap|insta|whatsapp|telegram)/i.test(body.body))
+      throw new HttpError(422, "For everyone's safety, please keep contact details and links out of messages until you know each other well.");
+    const msg = { id: uid(), mine: true, body: body.body, at: now() };
+    G[p].messages.push(msg);
+    const cn = G["/twin/connections"].find((x: any) => x.id === mm![1]);
+    if (cn) cn.last_message = body.body;
+    return msg;
+  }
+  const dropPerson = (pid: string) => {
+    G["/twin/connections"] = G["/twin/connections"].filter((x: any) => x.person.id !== pid);
+    G["/twin/discover"].profiles = G["/twin/discover"].profiles.filter((x: any) => x.id !== pid);
+    G["/twin/saved"] = G["/twin/saved"].filter((x: any) => x.id !== pid);
+    G["/twin/requests"].incoming = G["/twin/requests"].incoming.filter((x: any) => x.from.id !== pid);
+  };
+  mm = m(/^\/twin\/connections\/([^/]+)$/);
+  if (mm && method === "DELETE") { G["/twin/connections"] = G["/twin/connections"].filter((x: any) => x.id !== mm![1]); return { ok: true }; }
+  mm = m(/^\/twin\/block\/([^/]+)$/);
+  if (mm) {
+    if (method === "DELETE") { G["/twin/blocks"] = G["/twin/blocks"].filter((x: any) => x.id !== mm![1]); return { ok: true }; }
+    const person = twinPeople().find((x) => x.id === mm![1]);
+    dropPerson(mm[1]);
+    G["/twin/blocks"].push({ id: mm[1], nickname: person?.nickname ?? "Someone", blocked_at: now() });
+    return { ok: true };
+  }
+  if (p === "/twin/report") return { ok: true, message: "Thank you. Our team reviews every report. In the preview, nothing is sent." };
+  if (p === "/twin/export") return { note: "In the app this downloads all your Twin data as JSON.", profile: T.profile };
+
+  // ---- Women's Wellness (cycle) ----
+  const Cy = G["/wellness/cycle"];
+  if (p === "/wellness/cycle/enable") { Cy.enabled = true; return { ok: true }; }
+  if (p === "/wellness/cycle/disable") { Cy.enabled = false; if (body.delete_data) { Cy.periods = []; Cy.logs = []; } return { ok: true }; }
+  if (p === "/wellness/cycle/periods" && method === "POST") { const x = { id: uid(), notes: null, ...body }; Cy.periods.unshift(x); return x; }
+  mm = m(/^\/wellness\/cycle\/periods\/([^/]+)$/);
+  if (mm) {
+    if (method === "DELETE") Cy.periods = Cy.periods.filter((x: any) => x.id !== mm![1]);
+    else Object.assign(Cy.periods.find((x: any) => x.id === mm![1]) ?? {}, body);
+    return { ok: true };
+  }
+  if (p === "/wellness/cycle/logs" && method === "POST") { const x = { id: uid(), ...body }; (Cy.logs ||= []).unshift(x); return x; }
+
+  if (method === "GET" && (STATUS[p] ?? 200) >= 400) throw new HttpError(STATUS[p], G[p]?.detail ?? "Not available.");
   if (method === "GET" && p in G) return q.toString() && `${p}?${qs}` in G ? G[`${p}?${qs}`] : G[p];
   if (method === "GET") throw new HttpError(404, "Not available in the preview.");
   return { ok: true };

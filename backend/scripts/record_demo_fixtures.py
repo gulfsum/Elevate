@@ -1,6 +1,6 @@
 """DEVELOPMENT ONLY: record API responses for the demo account into frontend/demo/fixtures.json.
 
-The browser-only demo (frontend/demo) replays these. Run scripts.seed_demo first.
+The browser-only demo (frontend/demo) replays these. Run scripts.seed_demo first (and again before re-recording: this checks in for today).
 Usage (from backend/):  python -m scripts.record_demo_fixtures
 """
 import json
@@ -27,7 +27,14 @@ PATHS = [
     "/programmes/current", "/programmes/current/today", "/programmes/goals/all", "/programmes/recommendations",
     "/progress/overview", "/progress/weekly-report", "/progress/monthly-report", "/safety/resources",
     "/safety/resources?country=AE",
+    # EUNOIA 2.0-2.3
+    "/today", "/users/me/preferences", "/thoughts/today", "/thoughts/history", "/thoughts/favourites", "/activities/suggestion",
+    "/wellness/cycle", "/soundtrack", "/soundtrack/options", "/soundtrack/today", "/soundtrack/discover", "/soundtrack/saved",
+    "/comfort", "/comfort/suggestion", "/letters", "/wrapped", "/twin", "/twin/discover", "/twin/saved", "/twin/requests",
+    "/twin/connections", "/twin/blocks",
 ]
+# Recorded again after a one-tap check-in, so the preview can show the "after" state.
+AFTER = ["/today", "/soundtrack", "/soundtrack/today", "/comfort/suggestion", "/activities/suggestion", "/mood/today"]
 
 
 def main() -> None:
@@ -52,9 +59,38 @@ def main() -> None:
     for cv in gets["/companion/conversations"]["body"]:
         rec(f"/companion/conversations/{cv['id']}")
 
+    texts: dict[str, str] = {}
+    for mood in gets["/soundtrack"]["body"]["moods"]:
+        rec(f"/soundtrack/moods/{mood['key']}")
+    for lt in gets["/letters"]["body"]["archive"]:
+        rec(f"/letters/{lt['month']}")
+        rec(f"/letters/candidates?month={lt['month']}")
+        texts[f"/letters/{lt['month']}/export"] = c.get(f"/api/letters/{lt['month']}/export").text
+    months = [w["month"] for w in gets["/wrapped"]["body"]["archive"]]
+    for mo in months:
+        rec(f"/wrapped/{mo}")
+    for p in gets["/twin/discover"]["body"].get("profiles", []):
+        rec(f"/twin/profiles/{p['id']}")
+    for cn in gets["/twin/connections"]["body"]:
+        rec(f"/twin/connections/{cn['id']}/messages")
+
+    cards: dict[str, object] = {}
+    for mo in months:
+        w = gets[f"/wrapped/{mo}"]["body"]
+        keys = [x["key"] for x in w["slides"] if x.get("shareable")]
+        assert c.put(f"/api/wrapped/{mo}/share", json={"slides": keys}, headers=H).status_code == 200
+        for k in keys:
+            cards[f"/wrapped/{mo}/card/{k}"] = c.get(f"/api/wrapped/{mo}/card/{k}").json()
+        c.put(f"/api/wrapped/{mo}/share", json={"slides": []}, headers=H)
+
+    quick, after = {}, {}
+    for feeling in ("great", "okay", "not_great", "struggling", "good"):   # re-tapping updates the same check-in
+        quick[feeling] = c.post("/api/mood/quick", json={"feeling": feeling, "tags": []}, headers=H).json()
+        after[feeling] = {p: c.get("/api" + p).json() for p in AFTER}
+
     safety = {lvl: build_response(Assessment(level=lvl, categories=[]), "AE") for lvl in ("check_in", "elevated", "urgent")}
     out = {
-        "gets": gets,
+        "gets": gets, "cards": cards, "texts": texts, "quick": quick, "after": after,
         "instruments": {k: asdict(v) for k, v in INSTRUMENTS.items()},
         "reflective": {k: asdict(v) for k, v in REFLECTIVE.items()},
         "safety_check": SAFETY_CHECK, "disclaimer": DISCLAIMER, "safety": safety,

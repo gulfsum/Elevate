@@ -62,7 +62,7 @@ Items marked **[confirm]** are guesses or hypotheses for Aser to confirm.
 
 ### Before Twin can launch
 - An age-assurance provider (self-declared birth date is not enough), legal review per launch country, and staffed moderation for reports.
-- Spotify extended quota (development-mode apps are limited to 25 users).
+- Spotify extended quota (development-mode apps only work for a small allowlist of users).
 
 ---
 

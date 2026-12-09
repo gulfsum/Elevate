@@ -1,0 +1,82 @@
+"""Environment-based configuration. Every setting can be overridden by an env var."""
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    environment: Literal["development", "test", "staging", "production"] = "development"
+    app_name: str = "Project Elevate"
+    app_base_url: str = "http://localhost:3000"
+    api_cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+
+    database_url: str = "postgresql+psycopg://elevate:elevate@localhost:5432/elevate"
+    redis_url: str | None = "redis://localhost:6379/0"
+
+    # Security
+    jwt_secret: str = "dev-only-change-me-dev-only-change-me"
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    # Comma-separated Fernet keys; first key encrypts, all keys decrypt (rotation).
+    field_encryption_keys: str = ""
+    cookie_secure: bool = False
+    cookie_domain: str | None = None
+
+    # AI
+    llm_provider: Literal["anthropic", "mock", "disabled"] = "mock"
+    anthropic_api_key: str | None = None
+    anthropic_model: str = "claude-opus-5-5"
+    anthropic_effort: Literal["low", "medium", "high"] = "medium"
+    llm_max_output_tokens: int = 2000
+    llm_context_messages: int = 20
+    # USD per million tokens, used for cost tracking only.
+    llm_input_cost_per_mtok: float = 4.0
+    llm_output_cost_per_mtok: float = 20.0
+
+    # Payments
+    payments_provider: Literal["stripe", "mock"] = "mock"
+    stripe_secret_key: str | None = None
+    stripe_webhook_secret: str | None = None
+    stripe_price_premium_monthly: str | None = None
+    stripe_price_premium_annual: str | None = None
+    stripe_price_elite_monthly: str | None = None
+    stripe_price_elite_annual: str | None = None
+    mock_webhook_secret: str = "mock-dev-webhook-secret"
+    payment_grace_days: int = 7
+
+    # Retention
+    safety_event_retention_days: int = 365
+
+    sentry_dsn: str | None = None
+    log_level: str = "INFO"
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment in ("production", "staging")
+
+    @model_validator(mode="after")
+    def _production_guards(self) -> "Settings":
+        if self.is_production:
+            problems = []
+            if "dev-only" in self.jwt_secret or len(self.jwt_secret) < 32:
+                problems.append("JWT_SECRET must be a strong secret")
+            if not self.field_encryption_keys:
+                problems.append("FIELD_ENCRYPTION_KEYS is required")
+            if self.llm_provider == "mock":
+                problems.append("LLM_PROVIDER=mock is not allowed in production")
+            if self.payments_provider == "mock":
+                problems.append("PAYMENTS_PROVIDER=mock is not allowed in production")
+            if not self.cookie_secure:
+                problems.append("COOKIE_SECURE must be true")
+            if problems:
+                raise ValueError("; ".join(problems))
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

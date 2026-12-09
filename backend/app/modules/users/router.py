@@ -152,6 +152,11 @@ def export_data(request: Request, db: Session = Depends(get_db), user: User = De
     from app.modules.subscriptions.models import BillingEvent, Subscription
     from app.modules.activities.models import ActivityFeedback
     from app.modules.cycle.router import export as cycle_export
+    from app.modules.comfort.router import export as comfort_export
+    from app.modules.letters.router import export as letters_export
+    from app.modules.soundtrack.router import export as soundtrack_export
+    from app.modules.twin.router import export as twin_export
+    from app.modules.wrapped.router import export as wrapped_export
     from app.modules.daily_thought.models import DailyThoughtShown, ThoughtFavourite
     from app.modules.users.models import Consent
 
@@ -186,6 +191,11 @@ def export_data(request: Request, db: Session = Depends(get_db), user: User = De
         "favourite_thoughts": rows(ThoughtFavourite, user_id=user.id),
         "activity_feedback": rows(ActivityFeedback, user_id=user.id),
         "womens_wellness": cycle_export(db, user.id),
+        "soundtrack": soundtrack_export(db, user.id),
+        "comfort_list": comfort_export(db, user.id),
+        "letters": letters_export(db, user.id),
+        "wrapped": wrapped_export(db, user.id),
+        "twin": twin_export(db, user.id),
     }
     audit(db, "privacy.export", actor_id=user.id, ip=client_ip(request))
     db.commit()
@@ -215,6 +225,8 @@ def delete_account(body: DeleteIn, request: Request, response: Response, db: Ses
         except PaymentsUnavailable:
             raise HTTPException(503, "We couldn't cancel your subscription with the payment provider. Please try again.")
     audit(db, "privacy.account_deleted", actor_id=None, ip=None)
+    from app.modules.twin.router import delete_twin_data
+    delete_twin_data(db, user.id)   # removes them from every recommendation, request and conversation
     db.delete(user)
     db.commit()
     _clear_session(response)

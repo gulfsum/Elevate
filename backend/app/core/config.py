@@ -51,12 +51,26 @@ class Settings(BaseSettings):
     # Retention
     safety_event_retention_days: int = 365
 
+    # Music provider (optional). Without these, Soundtrack still works using external listening links.
+    spotify_client_id: str | None = None
+    spotify_client_secret: str | None = None
+    spotify_redirect_uri: str | None = None   # e.g. https://api.example.com/soundtrack/connect/spotify/callback
+
+    # EUNOIA Twin launch gate. None = on in development/test only. Production needs an explicit true, which
+    # should only be set after age assurance, legal/privacy review and moderation staffing are in place.
+    feature_twin: bool | None = None
+    twin_daily_recommendations: int = 5
+
     sentry_dsn: str | None = None
     log_level: str = "INFO"
 
     @property
     def is_production(self) -> bool:
         return self.environment in ("production", "staging")
+
+    @property
+    def twin_enabled(self) -> bool:
+        return self.feature_twin if self.feature_twin is not None else self.environment in ("development", "test")
 
     @model_validator(mode="after")
     def _production_guards(self) -> "Settings":

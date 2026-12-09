@@ -85,7 +85,13 @@ async def security_middleware(request: Request, call_next):
     return response
 
 
-for r in (today_router, thoughts_router, activities_router, cycle_router, auth_router, users_router, assessments_router, safety_router, companion_router, library_router, programmes_router,
+from app.modules.comfort.router import router as comfort_router  # noqa: E402
+from app.modules.letters.router import router as letters_router  # noqa: E402
+from app.modules.soundtrack.router import router as soundtrack_router  # noqa: E402
+from app.modules.twin.router import admin_router as twin_admin_router, router as twin_router  # noqa: E402
+from app.modules.wrapped.router import router as wrapped_router  # noqa: E402
+
+for r in (soundtrack_router, comfort_router, letters_router, wrapped_router, twin_router, twin_admin_router, today_router, thoughts_router, activities_router, cycle_router, auth_router, users_router, assessments_router, safety_router, companion_router, library_router, programmes_router,
           mood_router, journal_router, progress_router, subscriptions_router, payments_router, admin_router):
     app.include_router(r, prefix="/api")
 

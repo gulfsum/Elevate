@@ -11,3 +11,8 @@ from app.modules.users.models import AuditLog, Consent, Profile, RefreshToken, U
 from app.modules.activities.models import ActivityFeedback  # noqa: F401,E402
 from app.modules.cycle.models import CycleDayLog, CyclePeriod, CycleSettings  # noqa: F401,E402
 from app.modules.daily_thought.models import DailyThoughtShown, Thought, ThoughtFavourite  # noqa: F401,E402
+from app.modules.soundtrack.models import DailyPlaylist, MusicConnection, MusicOAuthState, MusicPreferences, MusicRecommendation, SavedTrack  # noqa: F401,E402
+from app.modules.comfort.models import ComfortCategory, ComfortItem, ComfortRevisit  # noqa: F401,E402
+from app.modules.letters.models import MonthlyLetter, MonthlyLetterPermission, MonthlyReflectionSource  # noqa: F401,E402
+from app.modules.wrapped.models import MonthlyWrapped, WrappedPreferences, WrappedShareSettings  # noqa: F401,E402
+from app.modules.twin.models import TwinAction, TwinBlock, TwinConnection, TwinConnectionRequest, TwinMessage, TwinProfile, TwinReport  # noqa: F401,E402

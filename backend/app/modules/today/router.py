@@ -48,5 +48,12 @@ def today(db: Session = Depends(get_db), user: User = Depends(get_current_user))
         t = thoughts.today_for(db, user)
         thought = thoughts.out(db, user, t) if t else None
     activity = suggest_for(db, user) if "activities" in j["unlocked"] and e else None
-    return {"name": user.profile.display_name if user.profile else None, "journey": j, "checkin": checkin,
+    from app.modules.comfort.router import suggestion as comfort_suggestion
+    from app.modules.letters.router import ready_for as letter_ready
+    from app.modules.soundtrack.router import preview_for as soundtrack_preview
+    from app.modules.wrapped.router import ready_for as wrapped_ready
+    extras_on = "activities" in j["unlocked"]     # after the first few days, so week one stays simple
+    return {"soundtrack": soundtrack_preview(db, user) if extras_on else None,
+            "comfort": comfort_suggestion(db, user) if extras_on else None,
+            "letter": letter_ready(db, user), "wrapped": wrapped_ready(db, user),"name": user.profile.display_name if user.profile else None, "journey": j, "checkin": checkin,
             "thought": thought, "activity": activity, "exercise": exercise_for(db, user, e.feeling if e else None) if e else None}

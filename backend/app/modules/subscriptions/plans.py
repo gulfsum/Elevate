@@ -19,11 +19,11 @@ class Plan:
 PLANS: dict[str, Plan] = {
     "free": Plan(
         "free", "Free", 0, 0,
-        ["Wellness dashboard", "One daily check-in", "Introductory screenings (PHQ-9, GAD-7, WHO-5 when licensed)",
+        ["Wellness dashboard", "One daily check-in", "Introductory screenings (PHQ-9, GAD-7)",
          "Basic educational content", "Basic progress tracking", "Crisis and safety resources, always"],
         {"checkins_per_day": 1, "companion_messages_per_month": 0, "programme_max_weeks": 0,
          "instruments": {"phq9", "gad7", "who5"}, "reflective_modules": False, "guided_journaling": False,
-         "weekly_report": False, "monthly_report": False, "library_tier": "free", "ai_insights": False},
+         "weekly_report": False, "monthly_report": False, "library_tier": "free"},
     ),
     "premium": Plan(
         "premium", "Premium", 49, 490,
@@ -31,15 +31,15 @@ PLANS: dict[str, Plan] = {
          "AI companion (300 messages a month)", "Guided journaling", "Weekly progress reports", "Expanded library"],
         {"checkins_per_day": 10, "companion_messages_per_month": 300, "programme_max_weeks": 12,
          "instruments": {"phq9", "gad7", "who5", "rses", "pcl5"}, "reflective_modules": True, "guided_journaling": True,
-         "weekly_report": True, "monthly_report": False, "library_tier": "premium", "ai_insights": False},
+         "weekly_report": True, "monthly_report": False, "library_tier": "premium"},
     ),
     "elite": Plan(
         "elite", "Elite", 99, 990,
         ["Everything in Premium", "24 week long-term programmes", "AI companion (1,000 messages a month)",
-         "Comprehensive analytics and AI-written insights", "Personal goal planning", "Monthly wellness reports"],
+         "Monthly wellness reports with longer-term trends", "Highest companion allowance"],
         {"checkins_per_day": 10, "companion_messages_per_month": 1000, "programme_max_weeks": 24,
          "instruments": {"phq9", "gad7", "who5", "rses", "pcl5"}, "reflective_modules": True, "guided_journaling": True,
-         "weekly_report": True, "monthly_report": True, "library_tier": "elite", "ai_insights": True},
+         "weekly_report": True, "monthly_report": True, "library_tier": "elite"},
     ),
 }
 

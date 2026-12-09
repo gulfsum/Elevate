@@ -153,7 +153,7 @@ export default function Onboarding() {
             <h1 className="text-3xl text-ink">Your privacy choices</h1>
             <p className="text-ink-soft">You can change these any time in Settings.</p>
             {[
-              ["consent_ai_processing", "Allow the AI companion", "Your messages are sent to our AI provider to generate replies. They're encrypted in our database and not used to train AI models."],
+              ["consent_ai_processing", "Allow the AI companion", "Your messages are sent to our AI provider, Anthropic, to generate replies. They're encrypted in our database and not used to train AI models."],
               ["consent_research", "Help improve Elevate", "Allow anonymised, aggregated use of your data to improve the service and train models. Off by default."],
               ["consent_reminders", "Gentle reminders", "Occasional emails reminding you of your check-in or programme."],
             ].map(([k, l, d]) => (

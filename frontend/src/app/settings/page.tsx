@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/useApi";
 
 const CONSENTS: [string, string, string][] = [
-  ["ai_processing", "AI companion", "Send your companion messages to our AI provider to generate replies."],
+  ["ai_processing", "AI companion", "Send your companion messages to our AI provider, Anthropic, to generate replies."],
   ["research_and_model_training", "Improve Elevate", "Use anonymised, aggregated data to improve the service and train models."],
   ["email_reminders", "Reminders", "Occasional email reminders."],
 ];

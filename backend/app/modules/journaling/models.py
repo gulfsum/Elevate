@@ -17,4 +17,5 @@ class JournalEntry(Base, TimestampMixin):
     prompt: Mapped[str | None] = mapped_column(String(300))
     tags: Mapped[list] = mapped_column(JSON, default=list)
     mood: Mapped[int | None] = mapped_column(SmallInteger)
+    kind: Mapped[str] = mapped_column(String(16), default="free", server_default="free")  # free | gratitude | reflection
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

@@ -10,6 +10,7 @@ from app.core.deps import get_current_user
 from app.core.ratelimit import client_ip, limit
 from app.core.security import verify_password
 from app.modules.auth.router import _clear_session, user_out
+from app.modules.users import preferences
 from app.modules.users.consent import current_consents, set_consent
 from app.modules.users.models import CONSENT_TYPES, User, audit
 
@@ -113,6 +114,31 @@ def update_consent(body: ConsentIn, request: Request, db: Session = Depends(get_
     return current_consents(db, user.id)
 
 
+@router.get("/me/preferences")
+def get_preferences(user: User = Depends(get_current_user)):
+    return preferences.load(user.profile).model_dump()
+
+
+@router.put("/me/preferences")
+def put_preferences(body: preferences.Preferences, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if not user.profile:
+        raise HTTPException(409, "Finish onboarding first.")
+    user.profile.preferences = body.model_dump()
+    db.commit()
+    return body.model_dump()
+
+
+@router.get("/me/journey")
+def get_journey(user: User = Depends(get_current_user)):
+    return preferences.journey(user.created_at, preferences.load(user.profile))
+
+
+@router.get("/me/notification-messages")
+def notification_messages(user: User = Depends(get_current_user)):
+    """The exact wording notifications use, so people can see there are no streaks or guilt."""
+    return preferences.NOTIFICATION_MESSAGES
+
+
 @router.get("/me/export")
 def export_data(request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Full export of the user's data in machine-readable JSON (data portability)."""
@@ -124,6 +150,9 @@ def export_data(request: Request, db: Session = Depends(get_db), user: User = De
     from app.modules.programmes.models import ActivityCompletion, Goal, UserProgramme
     from app.modules.safety.models import SafetyEvent
     from app.modules.subscriptions.models import BillingEvent, Subscription
+    from app.modules.activities.models import ActivityFeedback
+    from app.modules.cycle.router import export as cycle_export
+    from app.modules.daily_thought.models import DailyThoughtShown, ThoughtFavourite
     from app.modules.users.models import Consent
 
     def rows(model, **flt):  # noqa: ANN001
@@ -153,6 +182,10 @@ def export_data(request: Request, db: Session = Depends(get_db), user: User = De
         "safety_events": rows(SafetyEvent, user_id=user.id),
         "subscription": rows(Subscription, user_id=user.id),
         "billing_history": rows(BillingEvent, user_id=user.id),
+        "daily_thoughts_shown": rows(DailyThoughtShown, user_id=user.id),
+        "favourite_thoughts": rows(ThoughtFavourite, user_id=user.id),
+        "activity_feedback": rows(ActivityFeedback, user_id=user.id),
+        "womens_wellness": cycle_export(db, user.id),
     }
     audit(db, "privacy.export", actor_id=user.id, ip=client_ip(request))
     db.commit()

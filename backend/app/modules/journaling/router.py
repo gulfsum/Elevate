@@ -1,5 +1,6 @@
 import random
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -16,6 +17,10 @@ from app.modules.users.models import User
 router = APIRouter(prefix="/journal", tags=["journaling"])
 
 # Guided prompts (Premium+). Written for Elevate; reflective, non-diagnostic.
+# Everyday prompts, free on every plan. Always optional.
+EVERYDAY = ["What has been on your mind lately?", "What is something you wish people understood about you?",
+            "What made you smile today?", "What are you finding difficult to let go of?",
+            "What do you need more of this week?", "What are three small things you're grateful for today?"]
 PROMPTS = {
     "gratitude": ["What is one small thing that went okay today?", "Who or what are you grateful for this week, and why?"],
     "self_compassion": ["What would you say to a close friend going through what you're going through?",
@@ -35,10 +40,11 @@ class EntryIn(BaseModel):
     prompt: str | None = Field(None, max_length=300)
     tags: list[str] = Field(default_factory=list, max_length=10)
     mood: int | None = Field(None, ge=1, le=10)
+    kind: Literal["free", "gratitude", "reflection"] = "free"
 
 
 def _out(e: JournalEntry, full: bool = True) -> dict:
-    d = {"id": str(e.id), "title": e.title, "prompt": e.prompt, "tags": e.tags, "mood": e.mood,
+    d = {"id": str(e.id), "title": e.title, "prompt": e.prompt, "tags": e.tags, "mood": e.mood, "kind": e.kind or "free",
          "created_at": e.created_at.isoformat(), "updated_at": e.updated_at.isoformat()}
     d["body"] = e.body if full else (e.body[:180] + ("…" if len(e.body) > 180 else ""))
     return d
@@ -47,16 +53,20 @@ def _out(e: JournalEntry, full: bool = True) -> dict:
 @router.get("/prompts")
 def prompts(category: str | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if not user_limits(db, user.id)["guided_journaling"]:
-        return {"locked": True, "prompts": [PROMPTS["gratitude"][0]], "categories": []}
+        return {"locked": True, "prompts": EVERYDAY, "everyday": EVERYDAY, "categories": []}
     if category and category in PROMPTS:
-        return {"locked": False, "prompts": PROMPTS[category], "categories": list(PROMPTS)}
-    return {"locked": False, "prompts": [random.choice(v) for v in PROMPTS.values()], "categories": list(PROMPTS)}
+        return {"locked": False, "prompts": PROMPTS[category], "everyday": EVERYDAY, "categories": list(PROMPTS)}
+    return {"locked": False, "prompts": [random.choice(v) for v in PROMPTS.values()], "everyday": EVERYDAY, "categories": list(PROMPTS)}
 
 
 @router.get("")
-def list_entries(tag: str | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    q = db.query(JournalEntry).filter_by(user_id=user.id).order_by(JournalEntry.created_at.desc())
-    rows = [e for e in q.limit(500) if not tag or tag in (e.tags or [])]
+def list_entries(tag: str | None = None, q: str | None = None, kind: str | None = None, db: Session = Depends(get_db),
+                 user: User = Depends(get_current_user)):
+    """Entries are encrypted, so search runs here, over this person's own decrypted entries only."""
+    query = db.query(JournalEntry).filter_by(user_id=user.id).order_by(JournalEntry.created_at.desc())
+    needle = (q or "").strip().lower()[:100]
+    rows = [e for e in query.limit(1000) if (not tag or tag in (e.tags or [])) and (not kind or (e.kind or "free") == kind)
+            and (not needle or needle in f"{e.title or ''} {e.body} {e.prompt or ''}".lower())]
     return [_out(e, full=False) for e in rows]
 
 
@@ -68,7 +78,7 @@ def _clean_tags(tags: list[str]) -> list[str]:
 def create(body: EntryIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     risk = detector.assess_text(f"{body.title or ''} {body.body}")
     safety.record(db, user.id, "journal", risk)
-    e = JournalEntry(user_id=user.id, title=body.title, body=body.body, prompt=body.prompt, tags=_clean_tags(body.tags), mood=body.mood)
+    e = JournalEntry(user_id=user.id, title=body.title, body=body.body, prompt=body.prompt, tags=_clean_tags(body.tags), mood=body.mood, kind=body.kind)
     db.add(e)
     db.commit()
     return {"entry": _out(e), "safety": safety.build_response(risk, user.profile.country if user.profile else None)}
@@ -91,7 +101,7 @@ def update(entry_id: uuid.UUID, body: EntryIn, db: Session = Depends(get_db), us
     e = _own(db, user, entry_id)
     risk = detector.assess_text(f"{body.title or ''} {body.body}")
     safety.record(db, user.id, "journal", risk)
-    e.title, e.body, e.prompt, e.tags, e.mood = body.title, body.body, body.prompt, _clean_tags(body.tags), body.mood
+    e.title, e.body, e.prompt, e.tags, e.mood, e.kind = body.title, body.body, body.prompt, _clean_tags(body.tags), body.mood, body.kind
     db.commit()
     return {"entry": _out(e), "safety": safety.build_response(risk, user.profile.country if user.profile else None)}
 

@@ -10,6 +10,10 @@ from app import models  # noqa: F401  (register tables)
 from app.core.config import get_settings
 from app.core.deps import ACCESS_COOKIE, REFRESH_COOKIE, UNSAFE_METHODS
 from app.core.logging import log_event, setup_logging
+from app.modules.activities.router import router as activities_router
+from app.modules.cycle.router import router as cycle_router
+from app.modules.daily_thought.router import router as thoughts_router
+from app.modules.today.router import router as today_router
 from app.modules.admin.router import router as admin_router
 from app.modules.ai_companion.router import router as companion_router
 from app.modules.assessments.router import router as assessments_router
@@ -81,7 +85,7 @@ async def security_middleware(request: Request, call_next):
     return response
 
 
-for r in (auth_router, users_router, assessments_router, safety_router, companion_router, library_router, programmes_router,
+for r in (today_router, thoughts_router, activities_router, cycle_router, auth_router, users_router, assessments_router, safety_router, companion_router, library_router, programmes_router,
           mood_router, journal_router, progress_router, subscriptions_router, payments_router, admin_router):
     app.include_router(r, prefix="/api")
 

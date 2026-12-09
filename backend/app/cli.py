@@ -25,6 +25,9 @@ def main() -> None:
             from app.modules.knowledge_base.service import seed
 
             print(seed(db))
+            from app.modules.daily_thought.service import seed as seed_thoughts
+
+            print({"thoughts_added": seed_thoughts(db)})
         elif args.cmd == "create-admin":
             from app.modules.users.models import CONSENT_TYPES, Consent, Profile, User
 

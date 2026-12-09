@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -30,7 +31,50 @@ class MoodIn(BaseModel):
 
 def _out(e: MoodEntry) -> dict:
     return {"id": str(e.id), "entry_date": e.entry_date.isoformat(), "created_at": e.created_at.isoformat(),
-            **{m: getattr(e, m) for m in METRICS}, "note": e.note}
+            **{m: getattr(e, m) for m in METRICS}, "note": e.note, "feeling": e.feeling, "feeling_tags": e.feeling_tags or []}
+
+
+FEELINGS: dict[str, tuple[int, str, str]] = {
+    # feeling: (mood score 1-10 for trends, label, supportive response)
+    "great": (9, "Great", "Lovely. Enjoy it, and notice what's helping today."),
+    "good": (7, "Good", "Glad to hear it. Thank you for checking in."),
+    "okay": (5, "Okay", "Thank you for checking in. Okay is a perfectly fine place to be."),
+    "not_great": (3, "Not great", "Thank you for being honest. You don't need to have everything figured out today."),
+    "struggling": (2, "Struggling", "Thank you for telling me. That sounds hard, and you don't have to carry it alone. "
+                                    "If things feel like too much, support is here any time."),
+}
+FEELING_TAGS = ("tired", "anxious", "lonely", "unmotivated", "overwhelmed", "stressed", "energetic")
+
+
+class QuickIn(BaseModel):
+    feeling: Literal["great", "good", "okay", "not_great", "struggling"]
+    tags: list[Literal["tired", "anxious", "lonely", "unmotivated", "overwhelmed", "stressed", "energetic"]] = Field(default_factory=list, max_length=7)
+    note: str | None = Field(None, max_length=2000)
+
+
+def latest_feeling(db: Session, user_id, day: date | None = None) -> MoodEntry | None:  # noqa: ANN001
+    return db.query(MoodEntry).filter(MoodEntry.user_id == user_id, MoodEntry.entry_date == (day or date.today()),
+                                      MoodEntry.feeling.isnot(None)).order_by(MoodEntry.created_at.desc()).first()
+
+
+@router.post("/quick")
+def quick(body: QuickIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """One-tap check-in. Re-tapping later the same day updates it rather than adding another entry."""
+    score, label, response = FEELINGS[body.feeling]
+    risk = detector.assess_text(body.note)
+    safety.record(db, user.id, "mood_note", risk)
+    e = latest_feeling(db, user.id)
+    if e:
+        e.feeling, e.feeling_tags, e.mood = body.feeling, sorted(set(body.tags)), score
+        if body.note is not None:
+            e.note = body.note
+    else:
+        e = MoodEntry(user_id=user.id, entry_date=date.today(), mood=score, feeling=body.feeling,
+                      feeling_tags=sorted(set(body.tags)), note=body.note)
+        db.add(e)
+    db.commit()
+    return {"entry": _out(e), "label": label, "response": response, "offer_support": body.feeling == "struggling",
+            "safety": safety.build_response(risk, user.profile.country if user.profile else None)}
 
 
 @router.post("", status_code=201)

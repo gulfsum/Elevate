@@ -8,3 +8,6 @@ from app.modules.programmes.models import ActivityCompletion, Goal, ProgrammeTem
 from app.modules.safety.models import SafetyEvent  # noqa: F401
 from app.modules.subscriptions.models import BillingEvent, ProcessedWebhook, Subscription, UsageCounter  # noqa: F401
 from app.modules.users.models import AuditLog, Consent, Profile, RefreshToken, User  # noqa: F401
+from app.modules.activities.models import ActivityFeedback  # noqa: F401,E402
+from app.modules.cycle.models import CycleDayLog, CyclePeriod, CycleSettings  # noqa: F401,E402
+from app.modules.daily_thought.models import DailyThoughtShown, Thought, ThoughtFavourite  # noqa: F401,E402

@@ -29,7 +29,7 @@ FLUCTUATION_NOTE = ("Day-to-day and week-to-week changes are normal and don't on
 
 
 def _avg(rows: list[MoodEntry], metric: str) -> float | None:
-    vals = [getattr(r, metric) for r in rows]
+    vals = [v for r in rows if (v := getattr(r, metric)) is not None]
     return round(mean(vals), 1) if vals else None
 
 

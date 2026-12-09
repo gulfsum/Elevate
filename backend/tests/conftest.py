@@ -32,6 +32,9 @@ def _clean():
         conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     db = SessionLocal()
     seed(db, approve_for_dev=True)
+    from app.modules.daily_thought.service import seed as seed_thoughts
+
+    seed_thoughts(db)
     db.close()
     reset_memory()
     yield

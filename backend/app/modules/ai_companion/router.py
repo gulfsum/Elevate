@@ -94,14 +94,38 @@ class SendIn(BaseModel):
 def _user_context(db: Session, user: User) -> dict:
     from app.modules.programmes.models import UserProgramme
 
+    from app.modules.activities.catalogue import BY_KEY
+    from app.modules.activities.models import ActivityFeedback
+    from app.modules.programmes.models import Goal
+    from app.modules.users import preferences
+    from app.modules.users.consent import has_consent
+
     p = user.profile
+    prefs = preferences.load(p)
     prog = db.query(UserProgramme).filter_by(user_id=user.id, status="active").first()
-    return {
+    goals = [g.title for g in db.query(Goal).filter_by(user_id=user.id, status="active").limit(5)]
+    enjoyed = list(dict.fromkeys(BY_KEY[f.activity_key].title for f in db.query(ActivityFeedback).filter(
+        ActivityFeedback.user_id == user.id, ActivityFeedback.action == "completed", ActivityFeedback.rating >= 4)
+        .order_by(ActivityFeedback.created_at.desc()).limit(10) if f.activity_key in BY_KEY))[:4]
+    style = {"gentle": "warm and gentle", "direct": "clear and practical, less cushioning",
+             "listening": "mostly listening and reflecting; offer ideas only if asked"}[prefs.companion.style]
+    ctx = {
         "Preferred name": p.display_name if p else None,
         "Preferred language": p.language if p else None,
+        "Preferred style": style,
+        "Topics they'd rather not discuss": ", ".join(prefs.companion.avoid_topics) or None,
         "Their wellness goals": ", ".join(p.wellness_goals or []) if p else None,
+        "Personal goals": "; ".join(goals) or None,
+        "Activities they've enjoyed": ", ".join(enjoyed) or None,
         "Current programme": f"{prog.focus.replace('_', ' ')} ({prog.length_weeks} weeks), week {prog.current_week()}" if prog else None,
     }
+    if has_consent(db, user.id, "companion_memory"):
+        # Continuity across conversations, only with the person's explicit consent.
+        recent = db.query(Message).join(Conversation, Message.conversation_id == Conversation.id).filter(
+            Conversation.user_id == user.id, Message.role == "user", Message.safety_level == "none") \
+            .order_by(Message.created_at.desc()).limit(6).all()
+        ctx["Things they mentioned recently (earlier conversations)"] = " | ".join(m.content[:160] for m in reversed(recent)) or None
+    return ctx
 
 
 @router.post("/conversations/{cid}/messages")

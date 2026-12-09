@@ -35,6 +35,7 @@ class Profile(Base, TimestampMixin):
     development_goals: Mapped[list] = mapped_column(JSON, default=list)
     programme_intensity: Mapped[str | None] = mapped_column(String(16))
     daily_minutes: Mapped[int | None] = mapped_column(Integer)
+    preferences: Mapped[dict | None] = mapped_column(JSON)  # notifications, companion, activities, feature reveal
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -58,6 +59,8 @@ CONSENT_TYPES = {
     "ai_processing": {"required": False, "version": "2026-12-draft"},
     "research_and_model_training": {"required": False, "version": "2026-12-draft"},
     "email_reminders": {"required": False, "version": "2026-12-draft"},
+    "companion_memory": {"required": False, "version": "2026-12-draft"},
+    "cycle_tracking": {"required": False, "version": "2026-12-draft"},
 }
 
 

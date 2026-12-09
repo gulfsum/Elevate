@@ -1,0 +1,52 @@
+"""The Today screen in one request: check-in state, Daily Thought, one activity idea and one exercise.
+
+What appears follows the first-week reveal (users/preferences.py), so a new person isn't shown everything at once.
+"""
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.core.db import get_db
+from app.core.deps import get_current_user
+from app.modules.activities.router import suggest_for
+from app.modules.daily_thought import service as thoughts
+from app.modules.mood_tracking.router import FEELINGS, _out, latest_feeling
+from app.modules.programmes.content import EX
+from app.modules.users import preferences
+from app.modules.users.models import User
+
+router = APIRouter(prefix="/today", tags=["today"])
+
+# A short exercise for people without an active programme, matched to how they feel.
+EXERCISE_FOR = {"struggling": "grounding_54321", "not_great": "paced_breathing", "okay": "mindful_minutes",
+                "good": "self_compassion_break", "great": "values_action", None: "paced_breathing"}
+
+
+def exercise_for(db: Session, user: User, feeling: str | None) -> dict:
+    from app.modules.programmes.router import today as programme_today
+
+    t = programme_today(db=db, user=user)
+    if t and t.get("activities"):
+        a = next((x for x in t["activities"] if not x.get("completed")), t["activities"][0])
+        return {"source": "programme", "title": a["title"], "minutes": a.get("minutes"), "subtitle": f"{t['focus_name']} · week {t['week']}",
+                "href": "/programmes/today"}
+    ex = EX[EXERCISE_FOR.get(feeling, "paced_breathing")]
+    return {"source": "exercise", "key": ex.key, "title": ex.title, "minutes": ex.minutes, "instructions": ex.instructions,
+            "subtitle": "A short exercise"}
+
+
+@router.get("")
+def today(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    prefs = preferences.load(user.profile)
+    j = preferences.journey(user.created_at, prefs)
+    e = latest_feeling(db, user.id)
+    checkin = None
+    if e:
+        _, label, response = FEELINGS[e.feeling]
+        checkin = {**_out(e), "label": label, "response": response, "offer_support": e.feeling == "struggling"}
+    thought = None
+    if "daily_thought" in j["unlocked"]:
+        t = thoughts.today_for(db, user)
+        thought = thoughts.out(db, user, t) if t else None
+    activity = suggest_for(db, user) if "activities" in j["unlocked"] and e else None
+    return {"name": user.profile.display_name if user.profile else None, "journey": j, "checkin": checkin,
+            "thought": thought, "activity": activity, "exercise": exercise_for(db, user, e.feeling if e else None) if e else None}

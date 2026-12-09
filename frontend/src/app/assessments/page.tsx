@@ -33,7 +33,7 @@ export default function Assessments() {
           <h2 className="mb-4 mt-10 text-2xl">Recognised screenings</h2>
           <div className="grid gap-4 md:grid-cols-2">{validated.map(item)}</div>
           <h2 className="mb-2 mt-10 text-2xl">Reflective explorations</h2>
-          <p className="mb-4 text-sm text-muted">Written for Elevate to help you notice patterns. They're not validated tests and don't produce scores.</p>
+          <p className="mb-4 text-sm text-muted">Written for EUNOIA to help you notice patterns. They're not validated tests and don't produce scores.</p>
           <div className="grid gap-4 md:grid-cols-2">{reflective.map(item)}</div>
         </>
       )}

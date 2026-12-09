@@ -1,27 +1,40 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #1f2322;          /* deep charcoal */
-  --color-ink-soft: #3b403e;
-  --color-muted: #6b706c;        /* subtle neutral grey text (AA on ivory) */
-  --color-line: #e3ddd2;
-  --color-ivory: #fbf9f4;        /* warm ivory surface */
-  --color-paper: #ffffff;
-  --color-beige: #efe7da;        /* soft beige */
-  --color-sand: #e6dccb;
-  --color-sage: #4f6b58;         /* muted sage, AA for large text, used for accents & charts */
-  --color-sage-deep: #3c5444;
-  --color-sage-soft: #dfe7df;
-  --color-amber: #9a5b22;
-  --color-amber-soft: #f6e7d6;
-  --color-alert: #9b2c2c;
-  --color-alert-soft: #f8e4e1;
+  /* EUNOIA: deep forest surfaces, warm ivory text, muted sage accents. Token names kept so every page follows. */
+  --color-ink: #f3efe4;          /* warm ivory text */
+  --color-ink-soft: #d9dccf;
+  --color-muted: #a7b3aa;        /* AA on forest */
+  --color-line: #2f453a;
+  --color-ivory: #15221b;        /* page background: deep forest */
+  --color-paper: #1d2f26;        /* cards */
+  --color-beige: #263b30;        /* subtle fills */
+  --color-sand: #33493d;
+  --color-sage: #a3cbac;         /* accent */
+  --color-sage-deep: #d3e7d8;
+  --color-sage-soft: #2a4334;
+  --color-amber: #e9bb84;
+  --color-amber-soft: #3b3122;
+  --color-alert: #f4a79d;
+  --color-alert-soft: #44261f;
+  --color-cream: #f2ede1;        /* ivory cards (Daily Thought, letters) */
+  --color-forest: #1c3528;       /* text on cream */
+  --color-moss: #5d7365;
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, "Noto Sans Arabic", sans-serif;
   --radius-xl2: 1.25rem;
 }
 
-html { background: var(--color-ivory); color: var(--color-ink); font-family: var(--font-sans); }
+/* Light editorial scope (letters, share cards): restores an ivory palette for everything inside. */
+.paper-light {
+  --color-ink: #1f2a24; --color-ink-soft: #3b4740; --color-muted: #66706a; --color-line: #e3ddd0;
+  --color-ivory: #f6f2e8; --color-paper: #fbf8f1; --color-beige: #ede6d8; --color-sand: #e3d9c6;
+  --color-sage: #4f6b58; --color-sage-deep: #3c5444; --color-sage-soft: #dfe7df;
+  --color-amber: #9a5b22; --color-amber-soft: #f6e7d6; --color-alert: #9b2c2c; --color-alert-soft: #f8e4e1;
+  color: var(--color-ink);
+}
+
+html { background: var(--color-ivory); color: var(--color-ink); font-family: var(--font-sans); color-scheme: dark; }
 body { min-height: 100dvh; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, .font-display { font-family: var(--font-serif); letter-spacing: -0.01em; }
 :focus-visible { outline: 2px solid var(--color-sage); outline-offset: 2px; border-radius: 6px; }
@@ -35,3 +48,15 @@ h1, h2, h3, .font-display { font-family: var(--font-serif); letter-spacing: -0.0
 input[type="range"] { accent-color: var(--color-sage); }
 
 @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+
+/* Story (Wrapped) and gentle motion */
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 520ms cubic-bezier(.2,.7,.2,1) both; }
+  .rise-2 { animation: rise 520ms 120ms cubic-bezier(.2,.7,.2,1) both; }
+  .rise-3 { animation: rise 520ms 240ms cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .letter-in { animation: letter-in 700ms ease-out both; }
+  @keyframes letter-in { from { opacity: 0; transform: translateY(10px) scale(.995); } to { opacity: 1; transform: none; } }
+}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }

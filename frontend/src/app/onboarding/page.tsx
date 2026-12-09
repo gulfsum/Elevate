@@ -20,6 +20,8 @@ const CHALLENGES: [string, string][] = [
 ];
 
 const STEPS = ["Welcome", "About you", "Your goals", "What's been hard", "Support so far", "Personal goals", "Your rhythm", "Privacy"];
+// A shorter path: four steps. The others stay available later in Settings and Programmes.
+const FLOW = [0, 1, 2, 7];
 
 export default function Onboarding() {
   const { ready, user } = useRequireAuth({ allowOnboarding: true });
@@ -60,8 +62,8 @@ export default function Onboarding() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 py-6">
       <div className="mb-8 flex items-center justify-between"><Logo /><a href="/help" className="text-sm text-alert">Get help now</a></div>
-      <ProgressBar value={step + 1} max={STEPS.length} label="Onboarding progress" />
-      <p className="mt-3 text-xs uppercase tracking-[0.14em] text-muted">Step {step + 1} of {STEPS.length} · {STEPS[step]}</p>
+      <ProgressBar value={FLOW.indexOf(step) + 1} max={FLOW.length} label="Onboarding progress" />
+      <p className="mt-3 text-xs uppercase tracking-[0.14em] text-muted">Step {FLOW.indexOf(step) + 1} of {FLOW.length} · {STEPS[step]}</p>
       <div className="fade-in mt-8 flex-1" key={step}>
         {step === 0 && (
           <div className="flex flex-col gap-5">
@@ -69,13 +71,13 @@ export default function Onboarding() {
             <p className="leading-relaxed text-ink-soft">This is a calm, private space to understand how you're feeling and build skills at your own pace. A few things before we begin:</p>
             <ul className="flex flex-col gap-3 text-ink-soft">
               <li className="rounded-2xl bg-paper p-4 border border-line">You can skip any question that feels too personal. You'll never be asked to describe traumatic events.</li>
-              <li className="rounded-2xl bg-paper p-4 border border-line">Elevate supports wellbeing. It is not a replacement for professional mental health care, and it can't diagnose conditions.</li>
-              <li className="rounded-2xl bg-alert-soft p-4 border border-alert-soft text-ink">Elevate is <strong>not an emergency service</strong>. If you're ever in danger, use "Get help now" or call your local emergency number.</li>
+              <li className="rounded-2xl bg-paper p-4 border border-line">EUNOIA supports wellbeing. It is not a replacement for professional mental health care, and it can't diagnose conditions.</li>
+              <li className="rounded-2xl bg-alert-soft p-4 border border-alert-soft text-ink">EUNOIA is <strong>not an emergency service</strong>. If you're ever in danger, use "Get help now" or call your local emergency number.</li>
             </ul>
             <label className="flex gap-3 text-sm text-ink">
-              <input type="checkbox" className="mt-1 accent-[#4f6b58]" checked={f.acknowledged_not_emergency_service}
+              <input type="checkbox" className="mt-1 accent-[#a3cbac]" checked={f.acknowledged_not_emergency_service}
                 onChange={(e) => setF({ ...f, acknowledged_not_emergency_service: e.target.checked })} />
-              I understand Elevate is not an emergency service or a replacement for professional care.
+              I understand EUNOIA is not an emergency service or a replacement for professional care.
             </label>
           </div>
         )}
@@ -83,7 +85,7 @@ export default function Onboarding() {
           <div className="flex flex-col gap-5">
             <h1 className="text-3xl text-ink">A little about you</h1>
             <Field label="Preferred name" htmlFor="dn"><Input id="dn" value={name} maxLength={80} onChange={(e) => setF({ ...f, display_name: e.target.value })} /></Field>
-            <Field label="Age range" htmlFor="age" hint="Elevate is for adults aged 18 and over.">
+            <Field label="Age range" htmlFor="age" hint="EUNOIA is for adults aged 18 and over.">
               <Select id="age" value={f.age_range} onChange={(e) => setF({ ...f, age_range: e.target.value })}>
                 <option value="">Select</option>{["18-24", "25-34", "35-44", "45-54", "55-64", "65+"].map((a) => <option key={a}>{a}</option>)}
               </Select>
@@ -154,11 +156,11 @@ export default function Onboarding() {
             <p className="text-ink-soft">You can change these any time in Settings.</p>
             {[
               ["consent_ai_processing", "Allow the AI companion", "Your messages are sent to our AI provider, Anthropic, to generate replies. They're encrypted in our database and not used to train AI models."],
-              ["consent_research", "Help improve Elevate", "Allow anonymised, aggregated use of your data to improve the service and train models. Off by default."],
+              ["consent_research", "Help improve EUNOIA", "Allow anonymised, aggregated use of your data to improve the service and train models. Off by default."],
               ["consent_reminders", "Gentle reminders", "Occasional emails reminding you of your check-in or programme."],
             ].map(([k, l, d]) => (
               <label key={k} className="flex gap-4 rounded-2xl border border-line bg-paper p-4">
-                <input type="checkbox" className="mt-1 accent-[#4f6b58]" checked={(f as any)[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />
+                <input type="checkbox" className="mt-1 accent-[#a3cbac]" checked={(f as any)[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} />
                 <span><span className="block font-medium text-ink">{l}</span><span className="text-sm text-muted">{d}</span></span>
               </label>
             ))}
@@ -167,9 +169,9 @@ export default function Onboarding() {
         )}
       </div>
       <div className="sticky bottom-0 mt-10 flex justify-between gap-3 bg-ivory py-4">
-        <Button variant="ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0}>Back</Button>
-        {step < STEPS.length - 1
-          ? <Button onClick={() => setStep(step + 1)} disabled={!canNext}>{[3, 4, 5].includes(step) ? "Continue or skip" : "Continue"}</Button>
+        <Button variant="ghost" onClick={() => setStep(FLOW[Math.max(0, FLOW.indexOf(step) - 1)])} disabled={step === 0}>Back</Button>
+        {step !== FLOW[FLOW.length - 1]
+          ? <Button onClick={() => setStep(FLOW[FLOW.indexOf(step) + 1])} disabled={!canNext}>Continue</Button>
           : <Button onClick={finish} loading={busy}>Finish</Button>}
       </div>
     </div>

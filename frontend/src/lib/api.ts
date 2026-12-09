@@ -79,7 +79,9 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
     if (await refreshSession()) return api<T>(path, { ...opts, retry: false });
   }
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  const isJson = (res.headers.get("content-type") || "application/json").includes("json");
+  let data: any = null;
+  if (text) data = isJson ? JSON.parse(text) : text;
   if (!res.ok) {
     const detail = data?.detail;
     const msg = typeof detail === "string" ? detail : Array.isArray(detail) ? detail.map((d: any) => d.msg).join(" ") : "Something went wrong.";

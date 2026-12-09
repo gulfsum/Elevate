@@ -24,7 +24,7 @@ export default function Landing() {
         <Logo />
         <nav className="flex items-center gap-2 sm:gap-4 text-sm">
           <HelpButton className="px-3 sm:px-4" />
-          {user ? <ButtonLink href="/dashboard" size="sm">Open Elevate</ButtonLink> : <>
+          {user ? <ButtonLink href="/dashboard" size="sm">Open EUNOIA</ButtonLink> : <>
             <Link href="/login" className="hidden px-2 text-ink-soft hover:text-ink sm:inline">Sign in</Link>
             <ButtonLink href="/register" size="sm">Get started</ButtonLink>
           </>}
@@ -33,9 +33,9 @@ export default function Landing() {
 
       <main>
         <section className="mx-auto max-w-6xl px-5 pb-20 pt-16 sm:px-8 sm:pt-28">
-          <p className="fade-in mb-6 text-xs font-medium uppercase tracking-[0.2em] text-sage">Project Elevate</p>
-          <h1 className="fade-in max-w-4xl text-5xl leading-[1.05] text-ink sm:text-7xl">Understand yourself.<br />Heal with intention.<br /><span className="text-sage">Become stronger.</span></h1>
-          <p className="fade-in mt-8 max-w-xl text-lg leading-relaxed text-ink-soft">A private, thoughtful space for mental wellbeing: recognised screenings, structured programmes, a reflective AI companion and progress you can actually see.</p>
+          <p className="fade-in mb-6 text-xs font-medium uppercase tracking-[0.2em] text-sage">EUNOIA · Elevate Project</p>
+          <h1 className="fade-in max-w-4xl text-5xl leading-[1.05] text-ink sm:text-7xl">Take today<br /><span className="text-sage">one step at a time.</span></h1>
+          <p className="fade-in mt-8 max-w-xl text-lg leading-relaxed text-ink-soft">EUNOIA is a calm, private companion for everyday wellbeing: a one-tap check-in, a thought for the day, small ideas for real life, music that fits your mood, and someone to talk to when you need it.</p>
           <div className="fade-in mt-10 flex flex-wrap gap-3">
             <ButtonLink href={user ? "/dashboard" : "/register"} size="lg">Begin privately</ButtonLink>
             <ButtonLink href="#how" variant="secondary" size="lg">How it works</ButtonLink>
@@ -89,7 +89,7 @@ export default function Landing() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 text-sm text-muted sm:flex-row sm:justify-between sm:px-8">
-          <p>© {new Date().getFullYear()} Project Elevate. Supports wellbeing; does not replace professional care.</p>
+          <p>© {new Date().getFullYear()} EUNOIA (Elevate Project). Supports wellbeing; does not replace professional care.</p>
           <div className="flex gap-5"><Link href="/legal/privacy">Privacy</Link><Link href="/legal/terms">Terms</Link><Link href="/help">Crisis support</Link></div>
         </div>
       </footer>

@@ -12,7 +12,7 @@ const variants = {
   primary: "bg-ink text-ivory hover:bg-ink-soft",
   secondary: "bg-paper text-ink border border-line hover:border-sage",
   ghost: "text-ink hover:bg-beige",
-  danger: "bg-alert text-white hover:opacity-90",
+  danger: "bg-alert text-[#2a0f0b] hover:opacity-90",
 };
 const sizes = { sm: "h-9 px-3 text-sm", md: "h-11 px-5 text-[15px]", lg: "h-13 px-7 text-base" };
 

@@ -1,0 +1,123 @@
+"use client";
+import { useState } from "react";
+import { AppShell } from "@/components/AppShell";
+import { SafetyPanel } from "@/components/SafetyPanel";
+import { DarkCard } from "@/components/today";
+import { Button, cx, ErrorText, Field, Input, Loading, Select, Textarea } from "@/components/ui";
+import { del, patch, post, put } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
+
+export default function Comfort() {
+  return <AppShell><Inner /></AppShell>;
+}
+
+const EMPTY = { category: "places", title: "", description: "", notes: "", photo: null as string | null, favourite: false, private: false, easy_to_reach: false };
+
+async function shrink(file: File): Promise<string> {
+  const img = await createImageBitmap(file);
+  const s = Math.min(1, 900 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = img.width * s; c.height = img.height * s;
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.78);
+}
+
+function Inner() {
+  const o = useApi<any>("/comfort");
+  const [cat, setCat] = useState<string>("all");
+  const [edit, setEdit] = useState<any>(null);
+  const [newCat, setNewCat] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [safety, setSafety] = useState<any>(null);
+  if (o.loading && !o.data) return <Loading />;
+  const d = o.data;
+  if (!d) return null;
+  const cats: any[] = d.categories;
+  const catOf = (k: string) => cats.find((c) => c.key === k);
+  const items = d.items.filter((i: any) => cat === "all" || i.category === cat);
+
+  async function save() {
+    setErr(null);
+    try {
+      const body = { ...edit, description: edit.description || null, notes: edit.notes || null };
+      const r = edit.id ? await put(`/comfort/items/${edit.id}`, body) : await post("/comfort/items", body);
+      setSafety(r.safety); setEdit(null); o.reload();
+    } catch (e: any) { setErr(e.message); }
+  }
+
+  if (edit) {
+    const c = catOf(edit.category);
+    return (
+      <div className="flex flex-col gap-4 pb-8">
+        <button onClick={() => setEdit(null)} className="self-start text-sm text-muted">← Back</button>
+        <h1 className="text-3xl">{edit.id ? "Edit" : "Add something"}</h1>
+        <Field label="Category"><Select value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value })}>
+          {cats.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}</Select></Field>
+        <Field label="What is it?" hint={c?.hint}><Input value={edit.title} maxLength={200} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
+        {edit.category === "people" && <p className="text-xs text-muted">A name or nickname is plenty. Please don&apos;t add phone numbers or addresses; EUNOIA never contacts anyone.</p>}
+        <Field label="Why it helps (optional)"><Textarea value={edit.description ?? ""} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></Field>
+        <Field label="Personal notes (optional)"><Textarea value={edit.notes ?? ""} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></Field>
+        <Field label="Photo (optional)">
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setEdit({ ...edit, photo: await shrink(f) }); }} className="text-sm" />
+        </Field>
+        {edit.photo && <div className="flex items-center gap-3"><img src={edit.photo} alt="" className="h-20 w-20 rounded-xl object-cover" /><button className="text-sm text-muted" onClick={() => setEdit({ ...edit, photo: null })}>Remove</button></div>}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.favourite} onChange={(e) => setEdit({ ...edit, favourite: e.target.checked })} /> Favourite</label>
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={edit.private} onChange={(e) => setEdit({ ...edit, private: e.target.checked })} />
+          <span>Keep private<span className="block text-xs text-muted">Never suggested, never used in letters or anywhere else.</span></span></label>
+        {edit.category === "places" && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={edit.easy_to_reach} onChange={(e) => setEdit({ ...edit, easy_to_reach: e.target.checked })} />
+          <span>Easy and safe for me to get to<span className="block text-xs text-muted">Only then will we ever suggest going there.</span></span></label>}
+        <ErrorText error={err} />
+        <div className="flex gap-3"><Button onClick={save} disabled={!edit.title.trim()}>Save</Button>
+          {edit.id && <Button variant="ghost" onClick={async () => { await del(`/comfort/items/${edit.id}`); setEdit(null); o.reload(); }}>Delete</Button>}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-5 pb-8">
+      <header className="rise pt-2">
+        <p className="text-[12px] uppercase tracking-[0.14em] text-sage">My comfort list</p>
+        <h1 className="mt-1 text-[32px] leading-tight">Little things that make life feel a little lighter.</h1>
+      </header>
+      {safety && <SafetyPanel safety={safety} />}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar">
+        {[{ key: "all", title: "All" }, ...cats].map((c) => (
+          <button key={c.key} onClick={() => setCat(c.key)} aria-pressed={cat === c.key}
+            className={cx("shrink-0 rounded-full border px-4 py-1.5 text-sm", cat === c.key ? "border-sage bg-sage-soft text-ink" : "border-line text-ink-soft")}>{c.icon ? `${c.icon} ` : ""}{c.title}</button>
+        ))}
+      </div>
+      {items.length === 0 ? (
+        <DarkCard className="text-center">
+          <p className="font-display text-xl">{cat === "all" ? "Your list is waiting for you." : `Nothing in ${catOf(cat)?.title} yet.`}</p>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-muted">{cat === "all" ? "A coffee shop, a song, a film, a person you love talking to. Add whatever makes things feel a little lighter." : catOf(cat)?.hint}</p>
+        </DarkCard>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {items.map((i: any) => (
+            <li key={i.id}>
+              <DarkCard className="flex h-full gap-3 p-4">
+                {i.photo ? <img src={i.photo} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+                  : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-beige text-2xl" aria-hidden="true">{catOf(i.category)?.icon ?? "✦"}</div>}
+                <button onClick={() => setEdit({ ...EMPTY, ...i })} className="min-w-0 flex-1 text-left">
+                  <p className="text-[15px] text-ink">{i.title}</p>
+                  {i.description && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{i.description}</p>}
+                  <p className="mt-1 text-[11px] text-muted">{catOf(i.category)?.title}{i.private ? " · Private" : ""}</p>
+                </button>
+                <button aria-label={i.favourite ? "Unfavourite" : "Favourite"} aria-pressed={i.favourite} onClick={async () => { await patch(`/comfort/items/${i.id}/favourite`, { favourite: !i.favourite }); o.reload(); }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill={i.favourite ? "#e9bb84" : "none"} stroke="#e9bb84" strokeWidth="1.6"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>
+                </button>
+              </DarkCard>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Button onClick={() => setEdit({ ...EMPTY, category: cat === "all" ? "places" : cat })} className="self-start">Add to my list</Button>
+      <details className="text-sm">
+        <summary className="cursor-pointer text-muted">Create your own category</summary>
+        <div className="mt-2 flex gap-2"><Input value={newCat} maxLength={60} onChange={(e) => setNewCat(e.target.value)} placeholder="e.g. Little rituals" />
+          <Button variant="secondary" size="sm" onClick={async () => { if (newCat.trim()) { await post("/comfort/categories", { name: newCat.trim() }); setNewCat(""); o.reload(); } }}>Add</Button></div>
+      </details>
+      <p className="text-[12px] text-muted">{d.privacy_note}</p>
+    </div>
+  );
+}

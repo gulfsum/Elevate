@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const SERIES = "#4f6b58"; // single-series charts: validated >=3:1 on ivory; identity never depends on colour alone
-const GRID = "#ebe5da";
-const AXIS = "#6b706c";
+const SERIES = "#a3cbac"; // single-series charts: validated >=3:1 on ivory; identity never depends on colour alone
+const GRID = "#2f453a";
+const AXIS = "#a7b3aa";
 
 export interface Point { label: string; value: number | null }
 

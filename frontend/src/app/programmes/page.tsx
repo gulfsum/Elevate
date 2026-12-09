@@ -128,7 +128,7 @@ function Chooser({ onStarted }: { onStarted: () => void }) {
           </fieldset>
           <Field label="Your intention for this programme (optional)" htmlFor="goal"><Textarea id="goal" maxLength={1000} value={goals} onChange={(e) => setGoals(e.target.value)} /></Field>
           {r.recent_safety_concern && (
-            <label className="flex gap-3 text-sm"><input type="checkbox" className="mt-1 accent-[#4f6b58]" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+            <label className="flex gap-3 text-sm"><input type="checkbox" className="mt-1 accent-[#a3cbac]" checked={ack} onChange={(e) => setAck(e.target.checked)} />
               I have support from a person (for example a doctor, counsellor or someone I trust), and I'll use this programme alongside it.</label>
           )}
           <ErrorText error={error} />

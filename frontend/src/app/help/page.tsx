@@ -44,7 +44,7 @@ export default function Help() {
         <p className="mb-2 font-medium text-ink">While you reach out</p>
         <p>Try to move away from anything you could use to hurt yourself. Slow your breathing: in for about four seconds, out for about six. Name five things you can see around you. You can come back to Elevate any time, but please contact a person first.</p>
       </div>
-      <p className="mt-6 text-xs text-muted">Phone numbers are reviewed regularly; please tell us if one is wrong. Elevate is not a crisis service and cannot contact anyone on your behalf.</p>
+      <p className="mt-6 text-xs text-muted">Phone numbers are reviewed regularly; please tell us if one is wrong. EUNOIA is not a crisis service and cannot contact anyone on your behalf.</p>
     </div>
   );
 }

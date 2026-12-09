@@ -3,10 +3,10 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 
 export const metadata: Metadata = {
-  title: { default: "Project Elevate", template: "%s · Elevate" },
-  description: "Understand yourself. Heal with intention. Become stronger.",
+  title: { default: "EUNOIA · Elevate Project", template: "%s · EUNOIA" },
+  description: "A calm companion for everyday wellbeing.",
 };
-export const viewport: Viewport = { themeColor: "#fbf9f4", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#15221b", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

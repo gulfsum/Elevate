@@ -14,8 +14,12 @@ export default function Journal() {
 }
 
 function JournalInner() {
-  const [tag, setTag] = useState<string | null>(null);
-  const list = useApi<any[]>(`/journal${tag ? `?tag=${tag}` : ""}`);
+  const [kind, setKind] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => { const t = setTimeout(() => setQuery(q.trim()), 300); return () => clearTimeout(t); }, [q]);
+  const qs = new URLSearchParams({ ...(kind ? { kind } : {}), ...(query ? { q: query } : {}) }).toString();
+  const list = useApi<any[]>(`/journal${qs ? `?${qs}` : ""}`);
   const prompts = useApi<any>("/journal/prompts");
   const [editing, setEditing] = useState<any | null>(null);
   const [safety, setSafety] = useState<SafetyPayload | null>(null);
@@ -25,12 +29,14 @@ function JournalInner() {
   if (editing) return <Editor entry={editing} prompts={prompts.data} onClose={(s) => { setEditing(null); setSafety(s); list.reload(); }} />;
   return (
     <div>
-      <PageHeader eyebrow="Reflect" title="Journal" subtitle="Private and encrypted. Write as much or as little as you like."
-        action={<Button onClick={() => setEditing({ title: "", body: "", tags: [], prompt: null })}>New entry</Button>} />
+      <PageHeader title="Journal" subtitle="Private and encrypted. Write as much or as little as you like. Never required."
+        action={<div className="flex gap-2"><Button onClick={() => setEditing({ title: "", body: "", tags: [], prompt: null, kind: "free" })}>Write</Button>
+          <Button variant="secondary" onClick={() => setEditing({ title: "", body: "", tags: ["gratitude"], prompt: "Three things I'm grateful for today", kind: "gratitude" })}>Gratitude</Button></div>} />
       {safety && <div className="mb-6"><SafetyPanel safety={safety} onDismiss={() => setSafety(null)} /></div>}
+      <Input aria-label="Search your journal" placeholder="Search your journal" value={q} onChange={(e) => setQ(e.target.value)} className="mb-3" />
       <div className="mb-6 flex flex-wrap gap-2">
-        <Chip selected={!tag} onClick={() => setTag(null)}>All</Chip>
-        {TAGS.map((t) => <Chip key={t} selected={tag === t} onClick={() => setTag(t)}>{t.replace("_", " ")}</Chip>)}
+        {[[null, "All"], ["free", "Free writing"], ["gratitude", "Gratitude"], ["reflection", "Reflections"]].map(([k, l]) => (
+          <Chip key={l} selected={kind === k} onClick={() => setKind(k)}>{l}</Chip>))}
       </div>
       {list.loading ? <Loading /> : list.data?.length ? (
         <ul className="grid gap-3 md:grid-cols-2">
@@ -56,7 +62,7 @@ function Editor({ entry, prompts, onClose }: { entry: any; prompts: any; onClose
     setBusy(true);
     setError(null);
     try {
-      const body = { title: e.title || null, body: e.body, prompt: e.prompt, tags: e.tags, mood: e.mood ?? null };
+      const body = { title: e.title || null, body: e.body, prompt: e.prompt, tags: e.tags, mood: e.mood ?? null, kind: e.kind ?? "free" };
       const r = e.id ? await put(`/journal/${e.id}`, body) : await post("/journal", body);
       onClose(r.safety && r.safety.level !== "check_in" ? r.safety : null);
     } catch (err) {
@@ -76,13 +82,12 @@ function Editor({ entry, prompts, onClose }: { entry: any; prompts: any; onClose
       </div>
       {!e.id && prompts && (
         <Card className="mb-4">
-          <p className="mb-2 text-xs uppercase tracking-wider text-muted">{prompts.locked ? "Prompt" : "Guided prompts"}</p>
+          <p className="mb-2 text-xs uppercase tracking-wider text-muted">Need a starting point? (optional)</p>
           <div className="flex flex-col gap-2">
-            {prompts.prompts.map((p: string) => (
-              <button key={p} onClick={() => setE({ ...e, prompt: p })} className={cx("rounded-xl px-3 py-2 text-left text-sm", e.prompt === p ? "bg-beige" : "hover:bg-ivory")}>{p}</button>
+            {Array.from(new Set([...(prompts.everyday ?? []), ...prompts.prompts])).slice(0, 6).map((p: string) => (
+              <button key={p} onClick={() => setE({ ...e, prompt: e.prompt === p ? null : p, kind: e.kind === "gratitude" ? "gratitude" : e.prompt === p ? "free" : "reflection" })} className={cx("rounded-xl px-3 py-2 text-left text-sm", e.prompt === p ? "bg-beige" : "hover:bg-ivory")}>{p}</button>
             ))}
           </div>
-          {prompts.locked && <p className="mt-2 text-xs text-muted">More guided prompts come with Premium.</p>}
         </Card>
       )}
       {e.prompt && <p className="mb-3 font-display text-xl text-ink">{e.prompt}</p>}

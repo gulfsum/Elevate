@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PrefsCard } from "@/components/PrefsCard";
 import { Button, Card, ErrorText, Field, Input, Loading, Notice, PageHeader, Select } from "@/components/ui";
 import { ApiError, get, patch, post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -9,8 +10,9 @@ import { useApi } from "@/lib/useApi";
 
 const CONSENTS: [string, string, string][] = [
   ["ai_processing", "AI companion", "Send your companion messages to our AI provider, Anthropic, to generate replies."],
-  ["research_and_model_training", "Improve Elevate", "Use anonymised, aggregated data to improve the service and train models."],
+  ["research_and_model_training", "Improve EUNOIA", "Use anonymised, aggregated data to improve the service and train models."],
   ["email_reminders", "Reminders", "Occasional email reminders."],
+  ["companion_memory", "Companion memory", "Let your companion remember things you mentioned in earlier conversations."],
 ];
 
 export default function Settings() {
@@ -36,7 +38,7 @@ function SettingsInner() {
     const data = await get("/users/me/export");
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = document.createElement("a");
-    a.href = url; a.download = `elevate-export-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    a.href = url; a.download = `eunoia-export-${new Date().toISOString().slice(0, 10)}.json`; a.click();
     URL.revokeObjectURL(url);
   }
 
@@ -57,13 +59,15 @@ function SettingsInner() {
         </form>
       </Card>
 
+      <PrefsCard onSaved={setMsg} />
+
       <Card>
         <h2 className="mb-1 text-xl">Privacy choices</h2>
         <p className="mb-4 text-sm text-muted">Your conversations and journal are never used to train AI models unless you opt in below.</p>
         <div className="flex flex-col gap-3">
           {CONSENTS.map(([k, l, d]) => (
             <label key={k} className="flex gap-4 rounded-2xl border border-line p-4">
-              <input type="checkbox" className="mt-1 accent-[#4f6b58]" checked={!!p.consents[k]} onChange={(e) => wrap(() => post("/users/consents", { consent_type: k, granted: e.target.checked }), "Privacy choice updated.")} />
+              <input type="checkbox" className="mt-1 accent-[#a3cbac]" checked={!!p.consents[k]} onChange={(e) => wrap(() => post("/users/consents", { consent_type: k, granted: e.target.checked }), "Privacy choice updated.")} />
               <span><span className="block font-medium">{l}</span><span className="text-sm text-muted">{d}</span></span>
             </label>
           ))}
@@ -72,7 +76,7 @@ function SettingsInner() {
 
       <Card>
         <h2 className="mb-1 text-xl">Your data</h2>
-        <p className="mb-4 text-sm text-muted">Download everything Elevate stores about you, in a machine-readable format.</p>
+        <p className="mb-4 text-sm text-muted">Download everything EUNOIA stores about you, in a machine-readable format.</p>
         <Button variant="secondary" onClick={() => wrap(exportData, "Your export has been downloaded.")}>Export my data</Button>
       </Card>
 

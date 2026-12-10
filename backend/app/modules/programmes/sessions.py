@@ -71,8 +71,10 @@ def journey(view: dict, progress: dict[tuple[int, int], dict], today: date | Non
                 status = "in_progress"
             else:
                 status = "available"
+            mins = session_minutes(d)
+            label = f"about {mins} minutes" if d["activities"][0].get("session_id") else minutes_label(mins)
             s = {"week": w["week"], "day": d["day"], "title": session_title(d), "type": session_kind(d),
-                 "minutes": session_minutes(d), "minutes_label": minutes_label(session_minutes(d)), "status": status}
+                 "minutes": mins, "minutes_label": label, "status": status}
             if nxt is None and status in ("available", "in_progress"):
                 nxt = {**s, "summary": session_summary(d), "week_title": w["title"], "objective": w["objective"]}
                 s["next"] = True

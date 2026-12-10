@@ -29,8 +29,12 @@ def programme_card(db: Session, user: User) -> dict:
     j = journey_for(db, user)
     if j:
         n = j["next_session"]
-        state = "paused" if j["status"] == "paused" else "done_today" if j["done_today"] else "next" if n else "week_done"
-        return {"state": state, "programme_id": j["id"], "title": j["title"], "week": j["current_week"], "length_weeks": j["length_weeks"],
+        upgrade = j.get("plan_limited") and not n and any(s["status"] == "upgrade" for w in j["weeks"] for s in w["sessions"])
+        state = ("paused" if j["status"] == "paused" else "done_today" if j["done_today"] else "next" if n else
+                 "upgrade" if upgrade else "week_done")
+        a = j.get("adaptive") or {}
+        return {"pathway": j.get("pathway", False),
+                "adaptive": {k: a.get(k) for k in ("action", "variant", "message", "offer_professional")} if a else None,"state": state, "programme_id": j["id"], "title": j["title"], "week": j["current_week"], "length_weeks": j["length_weeks"],
                 "percent": j["percent"], "completed_sessions": j["completed_sessions"], "total_sessions": j["total_sessions"],
                 "session": {k: n[k] for k in ("week", "day", "title", "type", "minutes_label", "status")} if n else None}
     last = (db.query(UserProgramme).filter_by(user_id=user.id, status="completed").order_by(UserProgramme.ended_at.desc()).first())

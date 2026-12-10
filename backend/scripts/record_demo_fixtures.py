@@ -34,6 +34,9 @@ PATHS = [
     "/twin/connections", "/twin/blocks",
     # EUNOIA 2.4
     "/programmes/current/journey", "/activities/completed", "/activities/saved", "/journal?favourite=true",
+    # EUNOIA 4.0
+    "/reflections/weekly", "/inner-map/guide", "/inner-map/entries", "/inner-map/patterns", "/support-circle", "/plan",
+    "/moment", "/audio", "/evidence/techniques", "/programmes/current/outcomes",
 ]
 # Recorded again after a one-tap check-in, so the preview can show the "after" state.
 AFTER = ["/today", "/soundtrack", "/soundtrack/today", "/comfort/suggestion", "/activities/suggestion", "/mood/today"]
@@ -66,6 +69,21 @@ def main() -> None:
     for w in j["weeks"]:
         for sn in w["sessions"]:
             rec(f"/programmes/{j['id']}/sessions/{w['week']}/{sn['day']}")
+            if sn["day"] == 1:
+                rec(f"/programmes/{j['id']}/sessions/{w['week']}/1?variant=short")
+                rec(f"/programmes/{j['id']}/sessions/{w['week']}/1?variant=full")
+    from app.modules.evidence.registry import TECHNIQUES
+    from app.modules.moment.audio import SCRIPTS
+    from app.modules.moment.flows import FLOWS
+    from app.modules.programmes.pathways import PATHWAYS
+    for k in FLOWS:
+        rec(f"/moment/{k}")
+    for k in SCRIPTS:
+        rec(f"/audio/{k}")
+    for k in TECHNIQUES:
+        rec(f"/evidence/techniques/{k}")
+    for k in PATHWAYS:
+        rec(f"/evidence/pathways/{k}")
     from datetime import date as _date
     t = _date.today()
     for mo in {t.strftime("%Y-%m"), (t.replace(day=1) - __import__("datetime").timedelta(days=1)).strftime("%Y-%m")}:

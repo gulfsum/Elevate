@@ -279,8 +279,10 @@ REVIEW_LABEL = {"pending_clinical_review": "Draft, pending clinical review", "ap
 
 
 def technique_view(tid: str) -> dict:
+    from app.modules.programmes.pathways import SESSIONS
     t = TECHNIQUES[tid]
-    return {"id": t.id, "name": t.name, "approach": t.approach, "purpose": t.purpose, "population": t.population,
+    first = next((s for s in SESSIONS.values() if s.technique == tid), None)
+    return {"quick_practice": first.short if first else [], "how": first.how if first else None,"id": t.id, "name": t.name, "approach": t.approach, "purpose": t.purpose, "population": t.population,
             "evidence": t.evidence_note, "limitations": t.limitations, "contraindications": t.contraindications,
             "origin": t.origin, "origin_label": ORIGIN_LABEL[t.origin], "version": t.version,
             "review_status": t.review_status, "review_label": REVIEW_LABEL[t.review_status],

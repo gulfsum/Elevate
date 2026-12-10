@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { SafetyPanel } from "@/components/SafetyPanel";
@@ -58,6 +59,12 @@ function JournalInner() {
           </div>
         </section>
       )}
+
+      <Link href="/inner-map" className="flex min-h-16 items-center justify-between gap-3 rounded-[1.25rem] bg-surface px-5 py-3 hover:bg-beige">
+        <span className="min-w-0"><span className="block text-[16px] font-medium text-ink">My Inner Map</span>
+          <span className="block text-[14px] text-ink-soft">See how situations, thoughts and feelings connect</span></span>
+        <span aria-hidden="true" className="text-muted">›</span>
+      </Link>
 
       <section aria-labelledby="entries-h" className="mt-1 flex flex-col gap-3">
         <SectionHeading id="entries-h" action={view === "entries" ? <Button variant="ghost" size="sm" aria-expanded={searching} onClick={() => { setSearching(!searching); if (searching) { setQ(""); setKind(null); } }}>

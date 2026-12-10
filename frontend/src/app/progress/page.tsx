@@ -3,7 +3,10 @@ import { AppShell } from "@/components/AppShell";
 import { TrendChart } from "@/components/Charts";
 import Link from "next/link";
 import { FEELINGS } from "@/components/today";
-import { Badge, ButtonLink, Card, Disclosure, ErrorState, Loading, Notice, PageHeader, ProgressBar, SectionHeading, TextLink, cx } from "@/components/ui";
+import { useState } from "react";
+import { SafetyPanel } from "@/components/SafetyPanel";
+import { Badge, Button, ButtonLink, Card, Disclosure, ErrorState, Loading, Notice, PageHeader, ProgressBar, SectionHeading, TextLink, Textarea, cx } from "@/components/ui";
+import { del, put } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 
 const METRICS: [string, string][] = [["mood", "Mood"], ["stress", "Stress"], ["energy", "Energy"], ["sleep_quality", "Sleep quality"], ["motivation", "Motivation"], ["anxiety", "Anxiety"]];
@@ -22,6 +25,7 @@ function ProgressInner() {
   const wrapped = useApi<any>("/wrapped");
   const weekly = useApi<any>("/progress/weekly-report");
   const monthly = useApi<any>("/progress/monthly-report");
+  const reflections = useApi<any[]>("/reflections/weekly");
   if (ov.loading) return <Loading label="Loading your progress" />;
   const m = ov.data?.measured;
   if (!m) return <ErrorState message="We couldn't load your progress." onRetry={ov.reload} />;
@@ -29,6 +33,7 @@ function ProgressInner() {
     <div className="flex flex-col gap-4 pb-4">
       <PageHeader title="How you’ve been doing." subtitle="Just for you. No scores, and never compared with anyone." />
       <Overview j={journey.data} moods={moods.data ?? []} goals={m.goals} letters={letters.data} wrapped={wrapped.data} />
+      <WeeklyReflections items={reflections.data ?? []} reload={reflections.reload} pathway={!!journey.data?.pathway} />
 
       <Disclosure summary="More detail" className="mt-2">
         <div className="flex flex-col gap-6 pt-1">
@@ -188,5 +193,47 @@ function Overview({ j, moods, goals, letters, wrapped }: { j: any; moods: any[];
         {W.length ? <ArchiveList items={W} href="/wrapped" tone="bg-surface" /> : <p className="px-1 text-[15px] text-muted">After your first full month, your Wrapped appears here.</p>}
       </section>
     </>
+  );
+}
+
+function WeeklyReflections({ items, reload, pathway }: { items: any[]; reload: () => void; pathway: boolean }) {
+  const [edit, setEdit] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [safety, setSafety] = useState<any>(null);
+  const shown = items.filter((r) => !r.skipped || r.summary);
+  if (!pathway && !shown.length) return null;
+  async function save(id: string) {
+    const r = await put(`/reflections/weekly/${id}`, { summary: text });
+    setSafety(r.safety); setEdit(null); reload();
+  }
+  async function remove(id: string) {
+    if (!confirm("Delete this weekly reflection? This can't be undone.")) return;
+    await del(`/reflections/weekly/${id}`); reload();
+  }
+  return (
+    <section id="reflections" aria-labelledby="wk-h" className="scroll-mt-20 rounded-[1.25rem] bg-surface p-5">
+      <h2 id="wk-h" className="font-sans text-[16px] font-semibold">Weekly reflections</h2>
+      <p className="mt-0.5 text-[14px] text-ink-soft">In your own words. Private, and yours to edit or delete.</p>
+      {safety && <div className="mt-3"><SafetyPanel safety={safety} onDismiss={() => setSafety(null)} /></div>}
+      {!shown.length ? <p className="mt-3 text-[15px] text-muted">At the end of each week of your pathway, your reflection appears here.</p> : (
+        <ul className="mt-2 flex flex-col">
+          {shown.map((r) => (
+            <li key={r.id} className="border-t border-line py-3 first:border-t-0">
+              <p className="text-[13px] text-muted">{r.pathway_name} · Week {r.week}{r.week_title ? `: ${r.week_title}` : ""}</p>
+              {edit === r.id ? (<>
+                <label htmlFor={`s-${r.id}`} className="sr-only">Edit summary</label>
+                <Textarea id={`s-${r.id}`} className="mt-2 min-h-32" value={text} maxLength={5000} onChange={(e) => setText(e.target.value)} />
+                <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => save(r.id)}>Save</Button><Button size="sm" variant="ghost" onClick={() => setEdit(null)}>Cancel</Button></div>
+              </>) : (<>
+                <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-ink">{r.summary || "You skipped this one. That's fine."}</p>
+                <div className="mt-1 flex gap-4 text-[14px]">
+                  <button className="min-h-11 text-sage" onClick={() => { setEdit(r.id); setText(r.summary ?? ""); }}>Edit</button>
+                  <button className="min-h-11 text-muted" onClick={() => remove(r.id)}>Delete</button>
+                </div>
+              </>)}
+            </li>))}
+        </ul>)}
+      <TextLink href="/plan">My plan for staying well</TextLink>
+    </section>
   );
 }

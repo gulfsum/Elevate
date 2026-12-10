@@ -163,6 +163,33 @@ const twinPeople = () => {
   return out;
 };
 
+// ---------- EUNOIA 4.0 helpers ----------
+function refreshPatterns() {
+  const E = G["/inner-map/entries"] ?? [], P = G["/inner-map/patterns"];
+  if (!P) return;
+  const n = E.length;
+  const count = (key: string, list: any[]) => { const c: Record<string, number> = {}; for (const x of list) for (const t of new Set<string>(x[key] ?? [])) c[t] = (c[t] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+  if (n < 5) { Object.assign(P, { ready: false, entries: n, needed: 5 - n, suggestions: [] }); return; }
+  const out: any[] = [];
+  for (const [e, c] of count("emotions", E).slice(0, 2)) {
+    if (c < 2) break;
+    const top = count("situation_tags", E.filter((x: any) => (x.emotions ?? []).includes(e))).find(([, k]) => k >= 2);
+    out.push({ kind: "suggestion", text: `'${e}' came up in ${c} of your ${n} entries${top ? `, most often around '${top[0]}'.` : "."}` });
+  }
+  const h = count("helped_tags", E)[0];
+  if (h && h[1] >= 2) out.push({ kind: "suggestion", text: `'${h[0]}' helped in ${h[1]} entries. It might be worth keeping close.` });
+  Object.assign(P, { ready: true, entries: n, needed: 0, suggestions: out });
+}
+function addReflection(week: number, a: Record<string, any>) {
+  const J = G["/programmes/current/journey"];
+  const labels: [string, string][] = [["lead", ""], ["learned", "What I learned: "], ["helped", "What helped: "], ["difficult", "What was difficult: "], ["change", "What I'd change: "], ["next", "Next week: "]];
+  const summary = labels.filter(([k]) => typeof a[k] === "string" && a[k].trim()).map(([k, l]) => l + a[k].trim()).join("\n") || null;
+  const list = (G["/reflections/weekly"] ||= []);
+  const old = list.find((r: any) => r.week === week);
+  const row = { id: old?.id ?? uid(), week, pathway: J.focus, pathway_name: J.title, week_title: J.weeks[week - 1]?.title, summary, answers: a, skipped: !summary, created_at: now() };
+  if (old) Object.assign(old, row); else list.unshift(row);
+}
+
 let anotherIdx = -1;
 let SAVED_JOURNEY: any = null, SAVED_CURRENT: any = null;
 // Someone who signs up in the preview starts fresh: no programme yet, their own name, and a clean first week if they start one.
@@ -171,8 +198,10 @@ function startFresh(name: string) {
   if (J) {
     for (const w of J.weeks) for (const s of w.sessions) {
       s.status = w.week <= 2 ? "available" : "locked";
-      const S = G[`/programmes/${J.id}/sessions/${w.week}/${s.day}`];
-      if (S) { S.completed = false; S.locked = w.week > 2; S.progress = { step: 0, answers: {}, status: "new" }; }
+      for (const suffix of ["", "?variant=short", "?variant=full"]) {
+        const S = G[`/programmes/${J.id}/sessions/${w.week}/${s.day}${suffix}`];
+        if (S) { S.completed = false; S.locked = w.week > 2; S.progress = { step: 0, answers: {}, status: "new" }; }
+      }
     }
     J.done_today = false;
     G["/programmes/current"]?.weeks.forEach((w: any) => w.days.forEach((d: any) => d.activities.forEach((a: any) => (a.completed = false))));
@@ -192,6 +221,12 @@ function startFresh(name: string) {
   }
   if (G["/letters"]) G["/letters"] = { ...G["/letters"], archive: [] };
   if (G["/wrapped"]) G["/wrapped"] = { ...G["/wrapped"], archive: [] };
+  // 4.0: a new person's Inner Map, Support Circle, plan and reflections start empty.
+  G["/inner-map/entries"] = []; if (G["/inner-map/patterns"]) G["/inner-map/patterns"].observations = []; refreshPatterns();
+  if (G["/support-circle"]) G["/support-circle"].contacts = [];
+  if (G["/plan"]) G["/plan"] = { ...G["/plan"], data: {}, updated_at: null, suggestions: { exercises: [], people: [] } };
+  G["/reflections/weekly"] = [];
+  if (SAVED_JOURNEY) { SAVED_JOURNEY.adaptive = { action: "continue", variant: "full", message: null }; }
 }
 function sessionInfo(week: number, day: number) {
   const J = G["/programmes/current/journey"];
@@ -364,11 +399,25 @@ function handle(method: string, path: string, body: any): any {
     const st = body.action === "pause" ? "paused" : body.action === "resume" ? "active" : null;
     if (st) { G["/programmes/current"].status = st; G["/programmes/current/journey"].status = st; recomputeJourney(); }
     if (body.intensity) throw new HttpError(400, "Changing how often is turned off in the preview.");
+    if (body.action === "preferences") {
+      const J = G["/programmes/current/journey"];
+      const { action: _a, ...prefs } = body;
+      J.preferences = { ...(J.preferences ?? {}), ...Object.fromEntries(Object.entries(prefs).filter(([, v]) => v !== null && v !== undefined)) };
+      const short = J.preferences.session_length === "short" || J.preferences.slow_down;
+      J.adaptive = short ? { action: "offer_short", variant: "short", message: "A shorter version of today's session is ready if you'd like it. About 5 minutes.", offer_professional: false }
+        : { action: "continue", variant: "full", message: null };
+      if (G["/today"]?.programme) G["/today"].programme.adaptive = J.adaptive;
+      for (const k of Object.keys(G)) if (k.startsWith(`/programmes/${J.id}/sessions/`) && !k.includes("?") && G[k].kind === "method") {
+        const want = J.preferences.session_length === "short" ? "short" : "full";
+        if (G[`${k}?variant=${want}`]) G[k] = structuredClone(G[`${k}?variant=${want}`]);
+      }
+      return { ...G["/programmes/current"], preferences: J.preferences };
+    }
     return G["/programmes/current"];
   }
   if (p === "/programmes" && method === "POST") {
     if (G["/programmes/current/journey"]) throw new HttpError(409, "You already have a programme in progress. Stop or complete it first.");
-    if (body.focus !== SAVED_JOURNEY?.focus) throw new HttpError(409, "In the preview, only “Self-esteem and self-worth” has sample sessions. In the app, every programme can be started.");
+    if (body.focus !== SAVED_JOURNEY?.focus) throw new HttpError(409, "In the preview, only Pathway A (Finding Yourself Again) has sample sessions. In the app, every pathway can be started.");
     G["/programmes/current/journey"] = SAVED_JOURNEY; G["/programmes/current"] = SAVED_CURRENT;
     G["/today"].programme = { state: "next", programme_id: SAVED_JOURNEY.id, title: SAVED_JOURNEY.title, length_weeks: SAVED_JOURNEY.length_weeks };
     recomputeJourney();
@@ -384,7 +433,7 @@ function handle(method: string, path: string, body: any): any {
     if (!S) throw new HttpError(404, "Session not found");
     const J = G["/programmes/current/journey"];
     const sess = J.weeks[+mm[2] - 1]?.sessions.find((x: any) => x.day === +mm![3]);
-    if (!mm[4]) return S;
+    if (!mm[4]) return G[`${key}?${qs}`] ?? S;
     if (S.locked) throw new HttpError(409, "This week hasn't started yet. Take it one step at a time.");
     if (J.status === "paused") throw new HttpError(409, "This programme is paused. Resume it from the Program tab to continue.");
     if (mm[4] === "/progress") {
@@ -395,6 +444,7 @@ function handle(method: string, path: string, body: any): any {
     }
     S.completed = true;
     S.progress = { step: 0, answers: body.answers ?? {}, status: "completed" };
+    if (S.kind === "weekly_review") addReflection(+mm[2], body.answers ?? {});
     if (sess) sess.status = "done";
     const cur = G["/programmes/current"];
     cur?.weeks[+mm[2] - 1]?.days[+mm[3] - 1]?.activities.forEach((a: any) => (a.completed = true));
@@ -619,6 +669,55 @@ function handle(method: string, path: string, body: any): any {
     return { ok: true };
   }
   if (p === "/wellness/cycle/logs" && method === "POST") { const x = { id: uid(), ...body }; (Cy.logs ||= []).unshift(x); return x; }
+
+  // ---------- EUNOIA 4.0 ----------
+  if (p === "/moment/check") return { safety: detect(body.text) };
+  if (p === "/inner-map/entries" && method === "POST") {
+    const e = { id: uid(), created_at: now(), ...body };
+    G["/inner-map/entries"].unshift(e); refreshPatterns();
+    return { ...e, safety: detect(Object.values(body).filter((v) => typeof v === "string").join(" ")) };
+  }
+  mm = m(/^\/inner-map\/entries\/([^/]+)$/);
+  if (mm) {
+    const list = G["/inner-map/entries"];
+    if (method === "DELETE") G["/inner-map/entries"] = list.filter((x: any) => x.id !== mm![1]);
+    else Object.assign(list.find((x: any) => x.id === mm![1]) ?? {}, body);
+    refreshPatterns();
+    return { ok: true, ...(list.find((x: any) => x.id === mm![1]) ?? {}), safety: method === "PUT" ? detect(Object.values(body).filter((v) => typeof v === "string").join(" ")) : null };
+  }
+  if (p === "/inner-map" && method === "DELETE") { G["/inner-map/entries"] = []; G["/inner-map/patterns"].observations = []; refreshPatterns(); return { ok: true }; }
+  if (p === "/inner-map/observations" && method === "POST") {
+    const o = { id: uid(), text: body.text, source: "user", created_at: now() };
+    G["/inner-map/patterns"].observations.unshift(o); return { ...o, safety: detect(body.text) };
+  }
+  mm = m(/^\/inner-map\/observations\/([^/]+)$/);
+  if (mm) {
+    const P = G["/inner-map/patterns"];
+    if (method === "DELETE") P.observations = P.observations.filter((x: any) => x.id !== mm![1]);
+    else Object.assign(P.observations.find((x: any) => x.id === mm![1]) ?? {}, { text: body.text });
+    return { ok: true };
+  }
+  if (p === "/support-circle" && method === "POST") {
+    const c = { id: uid(), ...body, relationship_label: G["/support-circle"].relationships[body.relationship] };
+    G["/support-circle"].contacts.push(c); G["/plan"].suggestions.people = G["/support-circle"].contacts.filter((x: any) => x.in_plan).map((x: any) => x.name);
+    return c;
+  }
+  mm = m(/^\/support-circle\/([^/]+)$/);
+  if (mm) {
+    const S = G["/support-circle"];
+    if (method === "DELETE") S.contacts = S.contacts.filter((x: any) => x.id !== mm![1]);
+    else Object.assign(S.contacts.find((x: any) => x.id === mm![1]) ?? {}, body, { relationship_label: S.relationships[body.relationship] });
+    G["/plan"].suggestions.people = S.contacts.filter((x: any) => x.in_plan).map((x: any) => x.name);
+    return { ok: true };
+  }
+  if (p === "/plan" && method === "PUT") { G["/plan"].data = body.data; G["/plan"].updated_at = now(); return { ok: true, data: body.data, safety: detect(Object.values(body.data).join(" ")) }; }
+  if (p === "/plan" && method === "DELETE") { G["/plan"].data = {}; G["/plan"].updated_at = null; return { ok: true }; }
+  mm = m(/^\/reflections\/weekly\/([^/]+)$/);
+  if (mm) {
+    if (method === "DELETE") G["/reflections/weekly"] = G["/reflections/weekly"].filter((x: any) => x.id !== mm![1]);
+    else Object.assign(G["/reflections/weekly"].find((x: any) => x.id === mm![1]) ?? {}, { summary: body.summary });
+    return { ok: true, safety: method === "PUT" ? detect(body.summary) : null };
+  }
 
   if (method === "GET" && (STATUS[p] ?? 200) >= 400) throw new HttpError(STATUS[p], G[p]?.detail ?? "Not available.");
   if (method === "GET" && p in G) return q.toString() && `${p}?${qs}` in G ? G[`${p}?${qs}`] : G[p];

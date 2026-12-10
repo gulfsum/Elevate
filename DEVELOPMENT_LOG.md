@@ -174,3 +174,19 @@ Sources: [App Review Guidelines](https://developer.apple.com/app-store/review/gu
 ### Not done / open
 - No real participants yet, so the 90% targets in the brief are unmeasured. A 5-person moderated test is the next step.
 - Theme choice is stored on the device, not the account.
+
+## EUNOIA 4.0: The Real Healing Journey (Dec 10)
+
+Plan: `docs/EUNOIA_4_0_PLAN.md`. Safety: `docs/SAFETY_ESCALATION.md`. Outcomes: `docs/OUTCOMES_FRAMEWORK.md`.
+
+Built:
+- Evidence registry (`backend/app/modules/evidence`): 23 sources and 27 techniques. Every citation is marked "to be verified by a clinician"; none were invented. Content governance table `content_items` with approve, withdraw, request changes and restore (clinical_admin only approves; every action is audited). With `CONTENT_REQUIRE_APPROVAL` on (the default in production and staging), unapproved pathways cannot be started and withdrawn sessions return 410.
+- Six 6-week pathways A–F on the existing programme engine, each week a core session in the EUNOIA Session Method (Understand, Recognize, Learn, Practice, Apply, Reflect, Carry Forward) with a 5-minute version, a Life Outside the Screen activity and a skippable weekly review. Pathway D is stabilisation only and never asks about events. All content is labelled "Draft, pending clinical review".
+- Rule-based adaptive engine (continue, shorter version, welcome back, alternative, pause). It never intensifies anything and uses no AI.
+- My Inner Map (encrypted entries, count-based patterns after 5 entries, own observations), I Need a Moment (7 flows, public, urgent help on every screen), Audio companion (7 scripts, device voice, text always visible), Support Circle (EUNOIA never sends anything), My plan for staying well, weekly reflections, opt-in outcomes schedule.
+- Free tier: Moment, Inner Map, plan, Support Circle, audio and week 1 of any pathway. Crisis help stays free.
+- Legacy programmes keep working for existing users; the 7 old focuses are no longer offered to new starts.
+
+Checks: backend 249 tests pass (45 new); frontend 94 tests pass, tsc clean, next build OK; Alembic upgrade/downgrade/upgrade clean. Automated phone-size journeys (`frontend/demo/usability/journeys.cjs`, 390x844): 60 of 60 checks pass in light and dark, and axe finds no WCAG 2.2 AA violations on 18 screens in each mode. These are automated checks, not results from real participants.
+
+Before launch: clinical review and approval of every pathway, verification of every citation, confirmation of UAE numbers, and real-user testing.

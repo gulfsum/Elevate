@@ -28,6 +28,9 @@ export const TABS = [
 // Everything else, grouped so it reads as a few small sets rather than one long list.
 export const MORE_GROUPS: { title: string; items: { href: string; label: string; hint: string }[] }[] = [
   { title: "Everyday", items: [
+    { href: "/audio", label: "Audio companion", hint: "Grounding, mornings, evenings, sleep" },
+    { href: "/support-circle", label: "Support Circle", hint: "The people you'd turn to" },
+    { href: "/plan", label: "My plan for staying well", hint: "What helps, in your own words" },
     { href: "/soundtrack", label: "Your Soundtrack", hint: "Music for wherever your mind is" },
     { href: "/comfort", label: "My Comfort List", hint: "Little things that make life lighter" },
     { href: "/thoughts", label: "Daily Thoughts", hint: "Thoughts you saved" },
@@ -56,6 +59,7 @@ const PARENT: Record<string, { href: string; label: string }> = {
   "/wrapped": { href: "/progress", label: "Progress" }, "/letters": { href: "/progress", label: "Progress" },
   "/library": { href: "/programmes", label: "Program" }, "/assessments": { href: "/programmes", label: "Program" },
   "/comfort": { href: "/dashboard", label: "Home" }, "/thoughts": { href: "/dashboard", label: "Home" },
+  "/inner-map": { href: "/journal", label: "Journal" }, "/plan": { href: "/progress", label: "Progress" },
 };
 
 export function Logo({ className, sub = true }: { className?: string; sub?: boolean }) {
@@ -69,9 +73,9 @@ export function Logo({ className, sub = true }: { className?: string; sub?: bool
 
 export function HelpButton({ className }: { className?: string }) {
   return (
-    <Link href="/help" className={cx("inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-alert/40 px-3.5 text-[14px] font-medium text-alert hover:bg-alert-soft", className)}>
+    <Link href="/moment" aria-label="Need a moment? Support right now, including urgent help" className={cx("inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/50 px-3.5 text-[14px] font-medium text-primary hover:bg-selected", className)}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
-      Get help
+      Need a moment
     </Link>
   );
 }

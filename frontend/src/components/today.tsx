@@ -227,13 +227,16 @@ export function ProgrammeCard({ p }: { p: any }) {
         <p className="mt-3 text-[13px] font-medium uppercase tracking-[0.08em] text-ink-soft">{s.status === "in_progress" ? "Partway through" : "Today’s session"}</p>
         <h2 id="next-h" className="mt-0.5 font-display text-[24px] leading-tight text-ink">{s.title}</h2>
         <p className="mt-1 text-[14px] text-ink-soft">{s.minutes_label} · {s.type}</p>
-        <ButtonLink href={sessionHref(p.programme_id, s)} full className="mt-4">{s.status === "in_progress" ? "Continue session" : "Continue"}</ButtonLink>
+        {p.adaptive?.message && ["offer_short", "welcome_back", "suggest_pause"].includes(p.adaptive.action) && (
+          <p className="mt-3 rounded-xl bg-surface/70 px-3 py-2 text-[14px] leading-relaxed text-ink-soft">{p.adaptive.action === "suggest_pause" ? <>{p.adaptive.message} <Link href="/help" className="underline">Find support</Link></> : p.adaptive.message}</p>)}
+        <ButtonLink href={sessionHref(p.programme_id, s) + (p.adaptive?.variant === "short" && s.type === "Core session" ? "&variant=short" : "")} full className="mt-4">{s.status === "in_progress" ? "Continue session" : p.adaptive?.variant === "short" && s.type === "Core session" ? "Start the shorter version" : "Continue"}</ButtonLink>
       </section>
     );
   const copy: Record<string, [string, string]> = {
     done_today: ["Today’s session is complete.", `That’s enough for today. Rest is part of it too.${s ? ` Next time: ${s.title}.` : ""}`],
     paused: ["Your programme is paused.", "Pick it up whenever you’re ready. Nothing is lost."],
     week_done: ["This week is complete.", "The next week opens soon. Until then, there’s nothing you need to do."],
+    upgrade: ["You’ve finished week 1.", "The rest of this pathway is part of Premium. Everything you’ve done is kept."],
   };
   const [title, body] = copy[p.state] ?? copy.week_done;
   return (

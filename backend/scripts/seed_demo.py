@@ -93,8 +93,8 @@ def main() -> None:
         db.get(JournalEntry, __import__("uuid").UUID(e["entry"]["id"])).created_at = now - timedelta(days=days)
     db.commit()
 
-    # Programme: 8-week self-esteem programme (3 sessions a week) started 9 days ago; week 1 done, now in week 2.
-    prog = ok(c.post("/api/programmes", json={"focus": "self_esteem", "length_weeks": 8, "intensity": "light",
+    # Pathway A (Finding Yourself Again, 6 weeks, 3 sessions a week) started 9 days ago; week 1 done, now in week 2.
+    prog = ok(c.post("/api/programmes", json={"focus": "finding_yourself", "length_weeks": 6,
                                               "personal_goals": "Be a little kinder to myself"}, headers=H))
     p = db.get(UserProgramme, __import__("uuid").UUID(prog["id"]))
     p.start_date = date.today() - timedelta(days=9)
@@ -102,7 +102,7 @@ def main() -> None:
     view = ok(c.get("/api/programmes/current"))
     for w in view["weeks"][:1]:
         for d in w["days"]:
-            ok(c.post(f"/api/programmes/{prog['id']}/sessions/{w['week']}/{d['day']}/complete", headers=H, json={"answers": {}}))
+            ok(c.post(f"/api/programmes/{prog['id']}/sessions/{w['week']}/{d['day']}/complete", headers=H, json={"answers": WEEK1[d["day"]]}))
     from app.modules.programmes.models import ActivityCompletion, ProgrammeSessionProgress
     for row in db.query(ActivityCompletion).filter_by(programme_id=p.id):
         row.completed_at = datetime.combine(p.start_date + timedelta(days=2 * row.day), time(20, 0), tzinfo=timezone.utc)
@@ -118,7 +118,51 @@ def main() -> None:
               json={"content": "I keep replaying a conversation with my manager and can't switch off at night."}))
 
     seed_eunoia(c, db, user)
+    seed_healing(c, db, user)
     print(f"Demo account ready: {EMAIL} / {PASSWORD}")
+
+
+WEEK1 = {
+    1: {"recognize": "The one after a friend didn't reply. Mine says 'you're too much'.", "reflect": "It's mostly disappointed, like a strict teacher.",
+        "useful": 3, "feel": 7, "_variant": "full"},
+    2: {"q0": "Caught it twice at work. Writing it down made it look less true.", "feel": 7},
+    3: {"lead": "'You should have done better.' Mostly about work.", "learned": "My inner voice is much harsher than I'd ever be with a friend.",
+        "helped": "Writing the exact words down.", "difficult": "Noticing it without arguing back.", "next": "Try weighing up one thought."},
+}
+INNER_MAP = [
+    (8, {"situation": "Manager asked for 'a quick word' tomorrow.", "situation_tags": ["Work or study", "Evening"], "thoughts": "I must have messed something up.",
+         "emotions": ["Anxious"], "intensity": 7, "sensations": "Tight chest", "behaviours": "Scrolled until 1am", "coping": "Wrote it down",
+         "helped_tags": ["Writing"], "helpful_response": "I don't know what it's about yet. Most chats are ordinary."}),
+    (6, {"situation": "Presentation in the team meeting.", "situation_tags": ["Work or study"], "thoughts": "Everyone will see I don't know enough.",
+         "emotions": ["Anxious", "Ashamed"], "intensity": 6, "behaviours": "Over-prepared until late", "coping": "A walk at lunch",
+         "helped_tags": ["A walk"], "helpful_response": "I know this topic better than I give myself credit for."}),
+    (5, {"situation": "Friends' photos from a dinner I missed.", "situation_tags": ["Social media", "Friends"], "thoughts": "They don't really want me there.",
+         "emotions": ["Lonely", "Hurt"], "intensity": 5, "behaviours": "Didn't reply to anyone", "coping": "Called my sister",
+         "helped_tags": ["Talking to someone"], "helpful_response": "I was travelling. I could suggest the next plan myself."}),
+    (3, {"situation": "Sunday evening, thinking about the week.", "situation_tags": ["Evening", "Work or study"], "thoughts": "I'm already behind.",
+         "emotions": ["Anxious", "Overwhelmed"], "intensity": 6, "coping": "Wrote tomorrow's three things", "helped_tags": ["Writing"]}),
+    (2, {"situation": "Got good feedback on the report.", "situation_tags": ["Work or study"], "thoughts": "They're just being nice.",
+         "emotions": ["Relieved"], "intensity": 3, "helpful_response": "Maybe it was simply good work."}),
+    (1, {"situation": "Mum asked when I'm visiting.", "situation_tags": ["Family"], "thoughts": "I'm letting everyone down.",
+         "emotions": ["Guilty", "Anxious"], "intensity": 5, "coping": "A walk", "helped_tags": ["A walk"]}),
+]
+
+
+def seed_healing(c, db, user) -> None:  # noqa: ANN001
+    """4.0 demo data: Inner Map moments, an observation, a Support Circle and a partly written plan."""
+    import uuid as _uuid
+    from app.modules.inner_map.models import InnerMapEntry
+    now = datetime.now(timezone.utc)
+    for days, e in INNER_MAP:
+        r = ok(c.post("/api/inner-map/entries", json=e, headers=H))
+        db.get(InnerMapEntry, _uuid.UUID(r["id"])).created_at = now - timedelta(days=days)
+    db.commit()
+    ok(c.post("/api/inner-map/observations", json={"text": "Work worries get louder in the evening."}, headers=H))
+    ok(c.post("/api/support-circle", json={"name": "Sara", "relationship": "family", "note": "My sister. Best in the evenings", "share": ["plan"]}, headers=H))
+    ok(c.post("/api/support-circle", json={"name": "Dana", "relationship": "friend", "note": "Good listener"}, headers=H))
+    ok(c.put("/api/plan", json={"data": {"skills": "Catching the exact words of my inner critic.",
+                                          "early_signs": "Scrolling late at night. Over-preparing for meetings.",
+                                          "goals": "Speak up once in every team meeting."}}, headers=H))
 
 
 TWINS = [

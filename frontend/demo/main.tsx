@@ -35,6 +35,11 @@ import Twin from "@/app/twin/page";
 import Wellness from "@/app/wellness/page";
 import Thoughts from "@/app/thoughts/page";
 import ProgrammeSession from "@/app/programmes/session/page";
+import Moment from "@/app/moment/page";
+import InnerMap from "@/app/inner-map/page";
+import Plan from "@/app/plan/page";
+import SupportCircle from "@/app/support-circle/page";
+import AudioCompanion from "@/app/audio/page";
 
 installMockApi();
 
@@ -46,6 +51,7 @@ const ROUTES: Record<string, () => React.ReactNode> = {
   "/help": Help, "/legal/privacy": Privacy, "/legal/terms": Terms,
   "/more": More, "/soundtrack": Soundtrack, "/comfort": Comfort, "/letters": Letters, "/wrapped": Wrapped, "/twin": Twin,
   "/wellness": Wellness, "/thoughts": Thoughts, "/programmes/session": ProgrammeSession,
+  "/moment": Moment, "/inner-map": InnerMap, "/plan": Plan, "/support-circle": SupportCircle, "/audio": AudioCompanion,
 };
 
 function Banner() {

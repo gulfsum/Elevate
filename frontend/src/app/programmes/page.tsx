@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { Button, ButtonLink, Chip, Disclosure, EmptyState, ErrorText, Field, Input, Loading, Notice, PageHeader, ProgressBar, Textarea, cx } from "@/components/ui";
 import { MiniLink, sessionHref } from "@/components/today";
+import { AdaptiveNote, ReviewBadge, TechniqueChip } from "@/components/healing";
 import { ApiError, post } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 
@@ -13,6 +14,8 @@ export default function Program() {
 }
 
 const CATEGORY: Record<string, string> = {
+  finding_yourself: "Self-worth", finding_calm: "Stress and worry", finding_way_back: "Mood and energy",
+  understanding_past: "Feeling safe", letting_go: "Stress and worry", better_connections: "Relationships",
   self_esteem: "Confidence", anxiety: "Worry and stress", stress_burnout: "Worry and stress", low_mood: "Mood and emotions",
   emotional_regulation: "Mood and emotions", relationships: "Relationships", trauma_stabilisation: "Feeling safe",
 };
@@ -45,8 +48,10 @@ function Journey({ j, reload, justStarted, onLibrary }: { j: any; reload: () => 
     <div className="flex flex-col gap-4 pb-4">
       <PageHeader title="Your programme" subtitle="Your journey, one step at a time." />
       {justStarted && <Notice tone="sage" title="Your programme is ready.">It lives here in Program, and your next step is always on Home.</Notice>}
+      {j.adaptive && !paused && <AdaptiveNote a={j.adaptive} shortHref={n ? `${sessionHref(j.id, n)}&variant=short` : undefined} onPause={() => adjust({ action: "pause" })} />}
 
       <section className="rounded-[1.25rem] bg-programme p-5" aria-label="Your programme">
+        {j.letter && <p className="text-[13px] font-medium text-ink-soft">Pathway {j.letter} · {j.short}</p>}
         <h2 className="font-display text-[22px] leading-snug text-ink">{j.title}</h2>
         <p className="mt-1 text-[14px] text-ink-soft">Week {j.current_week} of {j.length_weeks} · {j.completed_sessions} of {j.total_sessions} sessions done</p>
         <ProgressBar className="mt-3 bg-ink/10" value={j.completed_sessions} max={j.total_sessions} label="Programme completed" />
@@ -67,6 +72,10 @@ function Journey({ j, reload, justStarted, onLibrary }: { j: any; reload: () => 
               <p className="mt-1 text-[14px] text-ink-soft">{n.minutes_label} · {n.type}</p>
               <ButtonLink href={sessionHref(j.id, n)} full className="mt-4">{n.status === "in_progress" ? "Continue session" : "Continue"}</ButtonLink>
             </>)}
+          </>) : j.plan_limited && j.weeks.some((w: any) => w.state === "upgrade") ? (<>
+            <p className="text-[16px] font-medium text-ink">You&apos;ve finished week 1.</p>
+            <p className="mt-1 text-[15px] text-ink-soft">The rest of this pathway is part of Premium. Everything you&apos;ve done is kept, and Need a moment, your plan and your Inner Map stay free.</p>
+            <ButtonLink href="/billing" variant="secondary" full className="mt-4">See plans</ButtonLink>
           </>) : (<>
             <p className="text-[16px] font-medium text-ink">This week is complete.</p>
             <p className="mt-1 text-[15px] text-ink-soft">The next week opens soon. There&apos;s nothing you need to do until then.</p>
@@ -94,10 +103,11 @@ function Journey({ j, reload, justStarted, onLibrary }: { j: any; reload: () => 
 
       <Disclosure summary="Programme settings">
         {j.personal_goals && <p className="mb-3 text-[15px] text-ink-soft"><span className="text-muted">Your intention: </span>{j.personal_goals}</p>}
+        {j.pathway && <PathwayPrefs prefs={j.preferences ?? {}} busy={busy} onChange={(p) => adjust({ action: "preferences", ...p })} />}
         <div className="flex flex-wrap gap-2">
           {paused ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => adjust({ action: "resume" })}>Resume</Button>
             : <Button size="sm" variant="secondary" disabled={busy} onClick={() => adjust({ action: "pause" })}>Take a break</Button>}
-          {["light", "standard", "intensive"].filter((i) => i !== j.intensity).map((i) => (
+          {!j.pathway && ["light", "standard", "intensive"].filter((i) => i !== j.intensity).map((i) => (
             <Button key={i} size="sm" variant="ghost" disabled={busy} onClick={() => adjust({ action: "change_intensity", intensity: i })}>Switch to {i}</Button>))}
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => adjust({ action: "stop" })}>Stop programme</Button>
         </div>
@@ -106,6 +116,8 @@ function Journey({ j, reload, justStarted, onLibrary }: { j: any; reload: () => 
       </Disclosure>
 
       <nav aria-label="More for your programme" className="overflow-hidden rounded-[1.25rem] bg-surface">
+        {j.pathway && <MiniLink href="/progress#reflections" eyebrow="In your own words" text="Weekly reflections" />}
+        {j.pathway && <MiniLink href="/plan" eyebrow="What helps, in one place" text="My plan for staying well" />}
         <MiniLink href="/library" eyebrow="Exercises and short reads" text="Library" />
         <MiniLink href="/assessments" eyebrow="Recognised questionnaires" text="Check-ups" />
       </nav>
@@ -118,8 +130,8 @@ function SessionList({ j, w, paused }: { j: any; w: any; paused: boolean }) {
   return (
     <ul className="mt-2 flex flex-col">
       {w.sessions.map((s: any) => {
-        const state = s.status === "done" ? "Done" : s.status === "locked" ? "Later" : s.status === "in_progress" ? "Started" : s.next ? "Next" : "Ready";
-        const open = s.status !== "locked" && (s.status === "done" || !paused);
+        const state = s.status === "done" ? "Done" : s.status === "locked" ? "Later" : s.status === "upgrade" ? "Premium" : s.status === "revising" ? "Being revised" : s.status === "in_progress" ? "Started" : s.next ? "Next" : "Ready";
+        const open = !["locked", "upgrade", "revising"].includes(s.status) && (s.status === "done" || !paused);
         const body = (<>
           <span aria-hidden="true" className={cx("grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px]",
             s.status === "done" ? "bg-primary text-primary-foreground" : s.next ? "border-2 border-primary text-sage" : "border border-border-strong/60 text-muted")}>{s.status === "done" ? "✓" : s.day}</span>
@@ -146,7 +158,7 @@ function WeekRow({ j, w, paused }: { j: any; w: any; paused: boolean }) {
         <WeekDot state={w.state} />
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] text-ink">Week {w.week} · {w.title}</span>
-          <span className="block text-[13px] text-muted">{w.state === "done" ? "Complete" : w.state === "locked" ? "Opens later" : `${w.done} of ${w.sessions.length} sessions`}</span>
+          <span className="block text-[13px] text-muted">{w.state === "done" ? "Complete" : w.state === "locked" ? "Opens later" : w.state === "upgrade" ? "Part of Premium" : `${w.done} of ${w.sessions.length} sessions`}</span>
         </span>
         <span aria-hidden="true" className={cx("text-muted transition-transform", open && "rotate-90")}>›</span>
       </button>
@@ -192,11 +204,11 @@ function Library({ focus, active, onBack, onStarted }: { focus?: string | null; 
           {shown.map((o: any) => (
             <li key={o.focus}>
               <button onClick={() => setPick(o)} className="w-full rounded-[1.25rem] bg-surface p-5 text-left hover:bg-beige">
-                <p className="text-[13px] text-muted">{CATEGORY[o.focus] ?? "Wellbeing"}{o.recommended ? " · Suggested for you" : ""}</p>
-                <p className="mt-0.5 font-display text-[20px] leading-snug text-ink">{o.short ?? o.name}</p>
-                <p className="mt-1 text-[15px] text-ink-soft">{o.description}</p>
+                <p className="text-[13px] text-muted">{o.letter ? `Pathway ${o.letter} · ` : ""}{CATEGORY[o.focus] ?? "Wellbeing"}{o.recommended ? " · Suggested for you" : ""}</p>
+                <p className="mt-0.5 font-display text-[20px] leading-snug text-ink">{o.pathway ? o.name : o.short ?? o.name}</p>
+                <p className="mt-1 text-[15px] text-ink-soft">{o.pathway ? o.short : o.description}</p>
                 <p className="mt-2 line-clamp-2 text-[14px] text-ink-soft"><span className="font-medium text-ink">For: </span>{o.for_whom}</p>
-                <p className="mt-2 text-[13px] text-muted">4 to 24 weeks · {o.kind?.startsWith("Self-guided wellbeing") ? "Self-guided" : "Self-guided, best with professional support"}</p>
+                <p className="mt-2 text-[13px] text-muted">{o.pathway ? `${o.length_weeks} weeks · 3 short sessions a week${o.free_weeks ? " · Week 1 free" : ""}` : "4 to 24 weeks"}{o.available === false ? " · Opens after clinical review" : ""}</p>
               </button>
             </li>
           ))}
@@ -207,7 +219,93 @@ function Library({ focus, active, onBack, onStarted }: { focus?: string | null; 
   );
 }
 
-function Details({ o, r, active, onBack, onStarted }: { o: any; r: any; active: boolean; onBack: () => void; onStarted: () => void }) {
+function Details(props: { o: any; r: any; active: boolean; onBack: () => void; onStarted: () => void }) {
+  return props.o.pathway ? <PathwayDetails {...props} /> : <LegacyDetails {...props} />;
+}
+
+function PathwayPrefs({ prefs, busy, onChange }: { prefs: any; busy?: boolean; onChange: (p: any) => void }) {
+  const Opt = ({ k, v, label }: { k: string; v: any; label: string }) => {
+    const on = (prefs[k] ?? (k === "session_length" ? "standard" : k === "pace" ? "steady" : false)) === v;
+    return <button disabled={busy} onClick={() => onChange({ [k]: v })} aria-pressed={on}
+      className={cx("min-h-11 rounded-full border px-4 text-sm", on ? "border-primary bg-selected font-medium text-ink" : "border-border-strong/60 text-ink-soft")}>{label}</button>;
+  };
+  return (
+    <div className="mb-4 flex flex-col gap-4">
+      <fieldset><legend className="mb-2 text-sm font-medium text-ink">Session length</legend>
+        <div className="flex flex-wrap gap-2"><Opt k="session_length" v="standard" label="Full (10 to 20 min)" /><Opt k="session_length" v="short" label="Shorter (about 5 min)" /></div></fieldset>
+      <fieldset><legend className="mb-2 text-sm font-medium text-ink">Pace</legend>
+        <div className="flex flex-wrap gap-2"><Opt k="pace" v="steady" label="A week per week" /><Opt k="pace" v="gentle" label="Gentler: two weeks per week" /></div></fieldset>
+      <label className="flex min-h-11 items-start gap-3 text-[15px] text-ink-soft">
+        <input type="checkbox" className="mt-1 h-5 w-5" disabled={busy} checked={!!prefs.reduce_body_focus} onChange={(e) => onChange({ reduce_body_focus: e.target.checked })} />
+        Offer alternatives to body-focused exercises first</label>
+    </div>
+  );
+}
+
+function PathwayDetails({ o, r, active, onBack, onStarted }: { o: any; r: any; active: boolean; onBack: () => void; onStarted: () => void }) {
+  const ov = useApi<any>(`/evidence/pathways/${o.focus}`);
+  const [prefs, setPrefs] = useState<any>({ session_length: "standard", pace: "steady", reduce_body_focus: false });
+  const [goals, setGoals] = useState("");
+  const [ack, setAck] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function start() {
+    setBusy(true); setError(null);
+    try {
+      await post("/programmes", { focus: o.focus, length_weeks: o.length_weeks, personal_goals: goals || null, acknowledged_professional_support: ack, ...prefs });
+      onStarted();
+    } catch (e) { setError(e instanceof ApiError ? e.message : "Couldn't start the pathway."); } finally { setBusy(false); }
+  }
+  const weeks = ov.data?.weeks ?? o.weekly_themes.map((t: string, i: number) => ({ week: i + 1, title: t }));
+  return (
+    <div className="flex flex-col gap-5 pb-4">
+      <button onClick={onBack} className="inline-flex min-h-11 items-center gap-1 self-start text-[15px] text-sage"><span aria-hidden="true">‹</span> All programmes</button>
+      <header>
+        <p className="text-[13px] font-medium text-muted">Pathway {o.letter} · {o.length_weeks} weeks</p>
+        <h1 className="mt-1 text-[28px] leading-tight">{o.name}</h1>
+        <p className="mt-2 text-[16px] text-ink-soft">{o.description}</p>
+      </header>
+      <section className="flex flex-col gap-4 rounded-[1.25rem] bg-surface p-5 text-[15px]">
+        <div><h2 className="font-sans text-[14px] font-semibold text-ink">Who it&apos;s for</h2><p className="mt-1 text-ink-soft">{o.for_whom}</p></div>
+        <div><h2 className="font-sans text-[14px] font-semibold text-ink">What to expect</h2><p className="mt-1 text-ink-soft">{o.expect}</p></div>
+        <div><h2 className="font-sans text-[14px] font-semibold text-ink">Week by week</h2>
+          <ol className="mt-1 flex flex-col gap-2 text-ink-soft">{weeks.map((w: any) => (
+            <li key={w.week}><span className="text-ink">Week {w.week} · {w.title}</span>{w.objective && <span className="block text-[14px]">{w.objective}</span>}</li>))}</ol></div>
+        <div><h2 className="font-sans text-[14px] font-semibold text-ink">What kind of support this is</h2><p className="mt-1 text-ink-soft">{o.kind}</p></div>
+        {o.professional_note && <Notice tone="amber">{o.professional_note}</Notice>}
+      </section>
+      {ov.data && (
+        <Disclosure summary="Evidence and clinical review">
+          <div className="flex flex-col gap-3 text-[14px] text-ink-soft">
+            <div className="flex flex-wrap items-center gap-2"><ReviewBadge review={ov.data.weeks[0]?.review} /><span className="text-[13px]">Version {ov.data.version}</span></div>
+            <p>Every session names its technique and where it comes from. Techniques EUNOIA wrote itself are labelled as such, and no session is presented as clinically approved until a qualified clinician has reviewed it.</p>
+            <ul className="flex flex-col">{ov.data.techniques.map((t: any) => (
+              <li key={t.id} className="border-t border-line py-1 first:border-t-0"><span className="block text-ink">{t.name}</span>
+                <span className="block text-[13px]">{t.origin_label}</span><TechniqueChip t={t} /></li>))}</ul>
+          </div>
+        </Disclosure>
+      )}
+      {active ? (
+        <Notice>You already have a programme in progress. To start this one, finish or stop your current programme first, from Programme settings.</Notice>
+      ) : o.available === false ? (
+        <Notice tone="amber">{o.unavailable_reason}</Notice>
+      ) : (
+        <section className="flex flex-col gap-5 rounded-[1.25rem] bg-surface p-5">
+          {o.free_weeks && <p className="text-[14px] text-ink-soft">Week 1 is free. The full pathway is part of Premium and Elite.</p>}
+          <PathwayPrefs prefs={prefs} onChange={(p) => setPrefs({ ...prefs, ...p })} />
+          <Field label="Your intention (optional)" htmlFor="goal"><Textarea id="goal" maxLength={1000} value={goals} onChange={(e) => setGoals(e.target.value)} placeholder="For example: be a little kinder to myself" /></Field>
+          {r.recent_safety_concern && (
+            <label className="flex gap-3 text-sm"><input type="checkbox" className="mt-1" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+              I have support from a person (for example a doctor, counsellor or someone I trust), and I&apos;ll use this pathway alongside it.</label>)}
+          <ErrorText error={error} />
+          <Button onClick={start} loading={busy} full>Start this pathway</Button>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function LegacyDetails({ o, r, active, onBack, onStarted }: { o: any; r: any; active: boolean; onBack: () => void; onStarted: () => void }) {
   const [length, setLength] = useState<number | null>(null);
   const [intensity, setIntensity] = useState<string>(r.suggested_intensity);
   const [goals, setGoals] = useState("");

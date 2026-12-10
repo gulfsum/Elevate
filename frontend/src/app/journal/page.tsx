@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { SafetyPanel } from "@/components/SafetyPanel";
-import { Button, Card, Chip, EmptyState, ErrorText, Input, Loading, PageHeader, Textarea, cx } from "@/components/ui";
-import { ApiError, del, get, post, put } from "@/lib/api";
+import { Button, Card, Chip, EmptyState, ErrorText, Input, Loading, Textarea, cx } from "@/components/ui";
+import { ApiError, del, get, patch, post, put } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import type { SafetyPayload } from "@/lib/types";
 
@@ -14,42 +14,118 @@ export default function Journal() {
 }
 
 function JournalInner() {
+  const [view, setView] = useState<"entries" | "calendar" | "favourites">("entries");
   const [kind, setKind] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
+  const [day, setDay] = useState<string | null>(null);
   useEffect(() => { const t = setTimeout(() => setQuery(q.trim()), 300); return () => clearTimeout(t); }, [q]);
-  const qs = new URLSearchParams({ ...(kind ? { kind } : {}), ...(query ? { q: query } : {}) }).toString();
-  const list = useApi<any[]>(`/journal${qs ? `?${qs}` : ""}`);
+  const params: Record<string, string> = view === "favourites" ? { favourite: "true" } : view === "calendar" ? (day ? { day } : { day: "none" })
+    : { ...(kind ? { kind } : {}), ...(query ? { q: query } : {}) };
+  const qs = new URLSearchParams(params).toString();
+  const list = useApi<any[]>(view === "calendar" && !day ? null : `/journal${qs ? `?${qs}` : ""}`);
   const prompts = useApi<any>("/journal/prompts");
   const [editing, setEditing] = useState<any | null>(null);
   const [safety, setSafety] = useState<SafetyPayload | null>(null);
+  const [pi, setPi] = useState(() => Math.floor(Date.now() / 86_400_000));
 
   async function open(id: string) { setEditing(await get(`/journal/${id}`)); setSafety(null); }
+  async function star(e: any) {
+    await patch(`/journal/${e.id}/favourite`, { favourite: !e.favourite });
+    list.setData((list.data ?? []).map((x) => (x.id === e.id ? { ...x, favourite: !e.favourite } : x)).filter((x) => view !== "favourites" || x.favourite));
+  }
+  const blank = { title: "", body: "", tags: [], prompt: null, kind: "free" };
+  const everyday: string[] = prompts.data?.everyday ?? [];
+  const prompt = everyday.length ? everyday[pi % everyday.length] : null;
 
   if (editing) return <Editor entry={editing} prompts={prompts.data} onClose={(s) => { setEditing(null); setSafety(s); list.reload(); }} />;
   return (
-    <div>
-      <PageHeader title="Journal" subtitle="Private and encrypted. Write as much or as little as you like. Never required."
-        action={<div className="flex gap-2"><Button onClick={() => setEditing({ title: "", body: "", tags: [], prompt: null, kind: "free" })}>Write</Button>
-          <Button variant="secondary" onClick={() => setEditing({ title: "", body: "", tags: ["gratitude"], prompt: "Three things I'm grateful for today", kind: "gratitude" })}>Gratitude</Button></div>} />
-      {safety && <div className="mb-6"><SafetyPanel safety={safety} onDismiss={() => setSafety(null)} /></div>}
-      <Input aria-label="Search your journal" placeholder="Search your journal" value={q} onChange={(e) => setQ(e.target.value)} className="mb-3" />
-      <div className="mb-6 flex flex-wrap gap-2">
-        {[[null, "All"], ["free", "Free writing"], ["gratitude", "Gratitude"], ["reflection", "Reflections"]].map(([k, l]) => (
-          <Chip key={l} selected={kind === k} onClick={() => setKind(k)}>{l}</Chip>))}
+    <div className="flex flex-col gap-5 pb-4">
+      <header className="rise pt-2">
+        <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Journal</p>
+        <h1 className="mt-2 text-[34px] leading-tight">Your private space.</h1>
+        <p className="mt-2 text-[16px] text-ink-soft">Write whatever is on your mind. There is no right or wrong way to begin.</p>
+      </header>
+      <button onClick={() => setEditing(blank)} className="flex min-h-12 w-full items-center justify-center rounded-full bg-cream px-5 text-[16px] font-medium text-forest">Write an entry</button>
+      {safety && <SafetyPanel safety={safety} onDismiss={() => setSafety(null)} />}
+
+      {prompt && (
+        <section className="rounded-[1.4rem] bg-paper p-5" aria-label="A prompt for today">
+          <p className="text-[12px] uppercase tracking-[0.14em] text-muted">A prompt, if you&apos;d like one</p>
+          <p className="mt-2 font-display text-[21px] leading-snug">{prompt}</p>
+          <div className="mt-3 flex gap-4 text-sm">
+            <button onClick={() => setEditing({ ...blank, prompt, kind: "reflection" })} className="text-sage">Write about this →</button>
+            <button onClick={() => setPi(pi + 1)} className="text-muted">Another prompt</button>
+            <button onClick={() => setEditing({ ...blank, tags: ["gratitude"], prompt: "Three things I'm grateful for today", kind: "gratitude" })} className="text-muted">Gratitude</button>
+          </div>
+        </section>
+      )}
+
+      <div className="flex gap-1 rounded-full bg-paper p-1" role="tablist" aria-label="Journal views">
+        {([["entries", "Entries"], ["calendar", "Calendar"], ["favourites", "Favourites"]] as const).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={view === k} onClick={() => { setView(k); setDay(null); }}
+            className={cx("min-h-10 flex-1 rounded-full text-sm transition-colors", view === k ? "bg-beige text-ink" : "text-muted")}>{l}</button>))}
       </div>
-      {list.loading ? <Loading /> : list.data?.length ? (
-        <ul className="grid gap-3 md:grid-cols-2">
+
+      {view === "entries" && (<>
+        <Input aria-label="Search your journal" placeholder="Search your journal" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="flex flex-wrap gap-2">
+          {[[null, "All"], ["free", "Free writing"], ["gratitude", "Gratitude"], ["reflection", "Reflections"]].map(([k, l]) => (
+            <Chip key={l} selected={kind === k} onClick={() => setKind(k)}>{l}</Chip>))}
+        </div>
+      </>)}
+      {view === "calendar" && <Calendar selected={day} onPick={setDay} />}
+
+      {view === "calendar" && !day ? <p className="px-1 text-sm text-muted">Tap a day with a dot to see what you wrote.</p>
+        : list.loading && !list.data ? <Loading /> : list.data?.length ? (
+        <ul className="flex flex-col gap-3">
           {list.data.map((e) => (
-            <li key={e.id}><button onClick={() => open(e.id)} className="w-full rounded-[1.25rem] border border-line bg-paper p-5 text-left hover:border-sage">
-              <p className="text-xs text-muted">{new Date(e.created_at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</p>
-              <p className="mt-1 font-display text-lg text-ink">{e.title || e.prompt || "Untitled"}</p>
-              <p className="mt-1 line-clamp-3 text-sm text-ink-soft">{e.body}</p>
-            </button></li>
+            <li key={e.id} className="relative">
+              <button onClick={() => open(e.id)} className="w-full rounded-[1.25rem] bg-paper p-5 pr-14 text-left hover:bg-beige/60">
+                <p className="text-xs text-muted">{new Date(e.created_at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</p>
+                <p className="mt-1 font-display text-lg text-ink">{e.title || e.prompt || "Untitled"}</p>
+                <p className="mt-1 line-clamp-2 text-sm text-ink-soft">{e.body}</p>
+              </button>
+              <button onClick={() => star(e)} aria-pressed={!!e.favourite} aria-label={e.favourite ? "Remove from favourites" : "Add to favourites"}
+                className={cx("absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full text-lg", e.favourite ? "text-amber" : "text-muted")}>{e.favourite ? "★" : "☆"}</button>
+            </li>
           ))}
         </ul>
-      ) : <EmptyState title="Your journal is empty">Writing things down can make thoughts feel more manageable. Try a guided prompt to start.</EmptyState>}
+      ) : view === "favourites" ? <EmptyState title="No favourites yet">Tap the star on an entry you&apos;d like to come back to.</EmptyState>
+        : <EmptyState title={query ? "Nothing found" : "Nothing here yet"}>{query ? "Try a different word." : "Whenever you’re ready, write a line or two. It doesn’t need to be perfect."}</EmptyState>}
+      <p className="px-1 text-[13px] text-muted">Your journal is private and encrypted. It&apos;s never shared, and never used for EUNOIA Twin.</p>
     </div>
+  );
+}
+
+function Calendar({ selected, onPick }: { selected: string | null; onPick: (d: string) => void }) {
+  const [m, setM] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const key = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`;
+  const cal = useApi<any>(`/journal/calendar?month=${key}`);
+  const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  const lead = (m.getDay() + 6) % 7;
+  const shift = (n: number) => setM(new Date(m.getFullYear(), m.getMonth() + n, 1));
+  return (
+    <section className="rounded-[1.4rem] bg-paper p-4" aria-label="Journal calendar">
+      <div className="mb-2 flex items-center justify-between">
+        <button onClick={() => shift(-1)} aria-label="Previous month" className="h-11 w-11 rounded-full text-muted">‹</button>
+        <p className="font-display text-lg">{m.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</p>
+        <button onClick={() => shift(1)} aria-label="Next month" className="h-11 w-11 rounded-full text-muted">›</button>
+      </div>
+      <div className="grid grid-cols-7 text-center text-[12px] text-muted">{["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} className="py-1">{d}</span>)}</div>
+      <div className="grid grid-cols-7 gap-y-1 text-center">
+        {Array.from({ length: lead }, (_, i) => <span key={`l${i}`} />)}
+        {Array.from({ length: days }, (_, i) => {
+          const d = `${key}-${String(i + 1).padStart(2, "0")}`;
+          const n = cal.data?.days?.[d] ?? 0;
+          return (
+            <button key={d} disabled={!n} onClick={() => onPick(d)} aria-label={`${i + 1}${n ? `, ${n} ${n === 1 ? "entry" : "entries"}` : ""}`}
+              className={cx("mx-auto flex h-10 w-10 flex-col items-center justify-center rounded-full text-[14px]", selected === d ? "bg-cream text-forest" : n ? "text-ink hover:bg-beige" : "text-muted/60")}>
+              {i + 1}{n > 0 && <span className={cx("mt-0.5 h-1 w-1 rounded-full", selected === d ? "bg-forest" : "bg-sage")} />}
+            </button>);
+        })}
+      </div>
+    </section>
   );
 }
 

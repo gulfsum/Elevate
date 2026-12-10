@@ -2,7 +2,7 @@ import random
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -45,7 +45,7 @@ class EntryIn(BaseModel):
 
 def _out(e: JournalEntry, full: bool = True) -> dict:
     d = {"id": str(e.id), "title": e.title, "prompt": e.prompt, "tags": e.tags, "mood": e.mood, "kind": e.kind or "free",
-         "created_at": e.created_at.isoformat(), "updated_at": e.updated_at.isoformat()}
+         "favourite": bool(e.favourite), "created_at": e.created_at.isoformat(), "updated_at": e.updated_at.isoformat()}
     d["body"] = e.body if full else (e.body[:180] + ("…" if len(e.body) > 180 else ""))
     return d
 
@@ -60,12 +60,14 @@ def prompts(category: str | None = None, db: Session = Depends(get_db), user: Us
 
 
 @router.get("")
-def list_entries(tag: str | None = None, q: str | None = None, kind: str | None = None, db: Session = Depends(get_db),
+def list_entries(tag: str | None = None, q: str | None = None, kind: str | None = None, favourite: bool = False,
+                 day: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"), db: Session = Depends(get_db),
                  user: User = Depends(get_current_user)):
     """Entries are encrypted, so search runs here, over this person's own decrypted entries only."""
     query = db.query(JournalEntry).filter_by(user_id=user.id).order_by(JournalEntry.created_at.desc())
     needle = (q or "").strip().lower()[:100]
     rows = [e for e in query.limit(1000) if (not tag or tag in (e.tags or [])) and (not kind or (e.kind or "free") == kind)
+            and (not favourite or e.favourite) and (not day or e.created_at.date().isoformat() == day)
             and (not needle or needle in f"{e.title or ''} {e.body} {e.prompt or ''}".lower())]
     return [_out(e, full=False) for e in rows]
 
@@ -89,6 +91,29 @@ def _own(db: Session, user: User, eid: uuid.UUID) -> JournalEntry:
     if not e or e.user_id != user.id:
         raise HTTPException(404, "Entry not found")
     return e
+
+
+@router.get("/calendar")
+def calendar(month: str = Query(pattern=r"^\d{4}-\d{2}$"), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Which days of a month have entries (counts only, no content)."""
+    days: dict[str, int] = {}
+    for e in db.query(JournalEntry).filter_by(user_id=user.id).limit(5000):
+        d = e.created_at.date().isoformat()
+        if d.startswith(month):
+            days[d] = days.get(d, 0) + 1
+    return {"month": month, "days": days}
+
+
+class FavIn(BaseModel):
+    favourite: bool
+
+
+@router.patch("/{entry_id}/favourite")
+def set_favourite(entry_id: uuid.UUID, body: FavIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    e = _own(db, user, entry_id)
+    e.favourite = body.favourite
+    db.commit()
+    return {"ok": True, "favourite": e.favourite}
 
 
 @router.get("/{entry_id}")

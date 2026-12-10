@@ -1,0 +1,201 @@
+"use client";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { SafetyPanel } from "@/components/SafetyPanel";
+import { FEELINGS } from "@/components/today";
+import { Loading, Notice, Textarea, cx } from "@/components/ui";
+import { ApiError, post, put } from "@/lib/api";
+import { useRequireAuth } from "@/lib/auth";
+import { useApi } from "@/lib/useApi";
+
+const FEEL_SCORE: Record<string, number> = { great: 9, good: 7, okay: 5, not_great: 3, struggling: 1 };
+
+export default function SessionPage() {
+  return <Suspense fallback={<Loading />}><SessionInner /></Suspense>;
+}
+
+function SessionInner() {
+  const { ready } = useRequireAuth();
+  const q = useSearchParams();
+  const id = q.get("id"), week = q.get("week"), day = q.get("day");
+  if (!ready) return <Loading />;
+  if (!id || !week || !day) return <Shell onExit={() => history.back()}><p className="text-ink-soft">This session link isn&apos;t complete. <Link className="underline" href="/programmes">Go to your programme</Link>.</p></Shell>;
+  return <Player key={`${id}-${week}-${day}`} path={`/programmes/${id}/sessions/${week}/${day}`} />;
+}
+
+function Shell({ children, onExit, step, total }: { children: React.ReactNode; onExit: () => void; step?: number; total?: number }) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-ivory">
+      <header className="sticky top-0 z-10 flex items-center gap-4 bg-ivory/95 px-5 pb-3 pt-[max(env(safe-area-inset-top),14px)] backdrop-blur">
+        <button onClick={onExit} className="flex min-h-11 items-center gap-1.5 rounded-full pr-2 text-[15px] text-ink-soft" aria-label="Save and exit">
+          <span aria-hidden="true" className="text-lg">✕</span> Save &amp; exit
+        </button>
+        {total ? (
+          <div className="flex flex-1 items-center gap-1" role="progressbar" aria-label="Session progress" aria-valuenow={(step ?? 0) + 1} aria-valuemin={1} aria-valuemax={total}>
+            {Array.from({ length: total }, (_, i) => <span key={i} className={cx("h-1 flex-1 rounded-full transition-colors", i <= (step ?? 0) ? "bg-sage" : "bg-beige")} />)}
+          </div>
+        ) : <span className="flex-1" />}
+      </header>
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-6 pb-[max(env(safe-area-inset-bottom),24px)] pt-6">{children}</main>
+    </div>
+  );
+}
+
+function Player({ path }: { path: string }) {
+  const router = useRouter();
+  const s = useApi<any>(path);
+  const [step, setStep] = useState<number | null>(null);
+  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [done, setDone] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (s.data && step === null) {
+      const p = s.data.progress;
+      const last = s.data.steps.length - 1;
+      setStep(Math.min(p.step ?? 0, last - 1));
+      setAnswers(p.answers ?? {});
+    }
+  }, [s.data, step]);
+  useEffect(() => { top.current?.focus(); window.scrollTo(0, 0); }, [step]);
+
+  if (s.error) return <Shell onExit={() => router.push("/programmes")}><Notice tone="amber">{s.error.status === 404 ? "We couldn't find this session." : s.error.message}</Notice></Shell>;
+  if (!s.data || step === null) return <Loading />;
+  const d = s.data;
+  const steps: any[] = d.steps;
+  const cur = steps[step];
+  const readOnly = d.locked || d.paused;
+
+  async function save(next: number, a = answers) {
+    if (readOnly) return;
+    try { await put(`${path}/progress`, { step: next, answers: a }); } catch { /* saved next time */ }
+  }
+  async function go(next: number, a = answers) {
+    setErr(null);
+    setStep(next);
+    save(next, a);
+  }
+  async function finish(a = answers) {
+    setBusy(true); setErr(null);
+    try {
+      const r = await post(`${path}/complete`, { answers: a });
+      setDone(r);
+      setStep(steps.length - 1);
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : "We couldn't save that. Your answers are still here, so you can try again.");
+    } finally { setBusy(false); }
+  }
+  async function exit() {
+    if (cur.type !== "complete") await save(step!);
+    router.push("/programmes");
+  }
+  const setA = (k: string, v: any) => setAnswers((x) => ({ ...x, [k]: v }));
+  const next = () => (steps[step + 1]?.type === "complete" ? finish() : go(step + 1));
+  const total = steps.length - 1;   // the completion screen isn't counted
+
+  const Primary = ({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) => (
+    <button onClick={onClick} disabled={disabled || busy} className="flex min-h-12 w-full items-center justify-center rounded-full bg-cream px-5 text-[16px] font-medium text-forest disabled:opacity-50">{children}</button>
+  );
+  const Footer = ({ primary, skip }: { primary: React.ReactNode; skip?: boolean }) => (
+    <div className="mt-auto flex flex-col gap-2 pt-8">
+      {err && <p role="alert" className="rounded-xl bg-alert-soft px-4 py-3 text-sm text-alert">{err}</p>}
+      {primary}
+      <div className="flex justify-between text-[15px]">
+        {step > 0 ? <button onClick={() => go(step - 1)} className="min-h-11 px-1 text-muted">← Back</button> : <span />}
+        {skip && <button onClick={next} className="min-h-11 px-1 text-muted">Skip for now</button>}
+      </div>
+    </div>
+  );
+
+  return (
+    <Shell onExit={exit} step={Math.min(step, total - 1)} total={cur.type === "complete" ? undefined : total}>
+      <div ref={top} tabIndex={-1} className="letter-in flex flex-1 flex-col outline-none" key={step}>
+        {d.completed && cur.type !== "complete" && step === 0 && <div className="mb-4"><Notice tone="sage">You&apos;ve already completed this session. You&apos;re welcome to go through it again.</Notice></div>}
+        {readOnly && step === 0 && <div className="mb-4"><Notice tone="amber">{d.paused ? "Your programme is paused, so this session can be read but not saved. Resume it from the Program tab." : "This session opens later in your programme. You can read it now."}</Notice></div>}
+
+        {cur.type === "intro" && (<>
+          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Week {cur.week} of {cur.length_weeks} · {cur.week_title}</p>
+          <h1 className="mt-3 text-[32px] leading-tight">{cur.title}</h1>
+          <p className="mt-4 text-[17px] leading-relaxed text-ink-soft"><span className="text-muted">What this session is about: </span>{cur.objective}</p>
+          <p className="mt-3 text-[14px] text-muted">{cur.minutes_label} · {cur.kind} · {total - 1} short steps</p>
+          <p className="mt-6 rounded-2xl bg-paper px-4 py-3 text-[14px] leading-relaxed text-ink-soft">{cur.note}</p>
+          <Footer primary={<Primary onClick={next}>{d.progress.step > 0 && !d.completed ? "Continue" : "Begin"}</Primary>} />
+        </>)}
+
+        {cur.type === "learn" && (<>
+          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Learn</p>
+          <h1 className="mt-3 text-[30px] leading-tight">{cur.title}</h1>
+          <p className="mt-5 text-[19px] leading-relaxed text-ink">{cur.text}</p>
+          {cur.article && <Link href={`/library/article?slug=${cur.article}`} className="mt-4 text-[14px] text-sage">Read more in the library →</Link>}
+          <Footer primary={<Primary onClick={next}>Continue</Primary>} />
+        </>)}
+
+        {cur.type === "practice" && (<>
+          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Practice · about {cur.minutes} minutes</p>
+          <h1 className="mt-3 text-[30px] leading-tight">{cur.title}</h1>
+          <ol className="mt-5 flex flex-col gap-3">
+            {cur.instructions.map((t: string, i: number) => (
+              <li key={i} className="flex gap-3 text-[17px] leading-relaxed text-ink"><span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-beige text-[13px] text-ink-soft">{i + 1}</span>{t}</li>))}
+          </ol>
+          <p className="mt-5 text-[14px] text-muted">Try it now if you can. If it doesn&apos;t fit today, that&apos;s okay.</p>
+          <Footer primary={<Primary onClick={next}>I&apos;ve tried this</Primary>} skip />
+        </>)}
+
+        {cur.type === "question" && (<>
+          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">{cur.title ?? "Reflect"} · optional</p>
+          <h1 className="mt-3 font-display text-[28px] leading-snug">{cur.prompt}</h1>
+          <label htmlFor="ans" className="sr-only">Your answer</label>
+          <Textarea id="ans" className="mt-5 min-h-40 text-[16px]" maxLength={5000} value={answers[`q${cur.activity_index}`] ?? ""}
+            onChange={(e) => setA(`q${cur.activity_index}`, e.target.value)} placeholder="Write as much or as little as you like. Only you can see this." />
+          <Footer primary={<Primary onClick={next}>{(answers[`q${cur.activity_index}`] ?? "").trim() ? "Save and continue" : "Continue"}</Primary>} skip />
+        </>)}
+
+        {cur.type === "checkin" && (<>
+          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Optional check-in</p>
+          <h1 className="mt-3 text-[28px] leading-tight">How are things changing?</h1>
+          <p className="mt-4 text-[17px] leading-relaxed text-ink-soft">{cur.text}</p>
+          <Link href="/assessments" className="mt-4 text-[15px] text-sage">Open check-ups →</Link>
+          <Footer primary={<Primary onClick={next}>Continue</Primary>} skip />
+        </>)}
+
+        {cur.type === "reflection" && (<>
+          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Before you finish · optional</p>
+          <h1 className="mt-3 font-display text-[28px] leading-snug">{cur.prompt}</h1>
+          <div className="mt-6 grid grid-cols-5 gap-1" role="radiogroup" aria-label={cur.prompt}>
+            {FEELINGS.map((f) => (
+              <button key={f.key} role="radio" aria-checked={answers.feel === FEEL_SCORE[f.key]} onClick={() => setA("feel", FEEL_SCORE[f.key])}
+                className={cx("flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl transition", answers.feel === FEEL_SCORE[f.key] ? "bg-beige ring-1 ring-sage" : "bg-paper")}>
+                <span className="text-[28px] leading-none" aria-hidden="true">{f.emoji}</span><span className="text-[13px] text-ink-soft">{f.label}</span>
+              </button>))}
+          </div>
+          <Footer primary={<Primary onClick={() => finish()} disabled={readOnly}>{readOnly ? "Can't save right now" : "Finish session"}</Primary>} />
+        </>)}
+
+        {cur.type === "complete" && (<>
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <span className="rise grid h-20 w-20 place-items-center rounded-full bg-sage-soft text-[34px] text-sage" aria-hidden="true">✓</span>
+            <h1 className="rise-2 mt-6 text-[32px] leading-tight">Session complete.</h1>
+            <p className="rise-3 mt-3 max-w-sm text-[17px] leading-relaxed text-ink-soft">
+              {done?.programme_completed ? "That was the last session. You’ve finished the whole programme. That took real care." : "You made time for yourself today. That counts."}
+            </p>
+            {done?.journey && (
+              <div className="rise-3 mt-6 w-full max-w-sm rounded-2xl bg-paper p-4 text-left">
+                <div className="h-1.5 overflow-hidden rounded-full bg-beige"><div className="h-full rounded-full bg-sage" style={{ width: `${done.journey.percent}%` }} /></div>
+                <p className="mt-2 text-[13px] text-muted">{done.journey.completed_sessions} of {done.journey.total_sessions} sessions · {done.journey.percent}% of your programme</p>
+                {done.journey.next_session && <p className="mt-2 text-[14px] text-ink-soft"><span className="text-muted">Next time: </span>{done.journey.next_session.title}</p>}
+              </div>
+            )}
+            {done?.safety && <div className="mt-6 w-full text-left"><SafetyPanel safety={done.safety} /></div>}
+          </div>
+          <div className="mt-8 flex flex-col gap-2">
+            <Primary onClick={() => router.push("/dashboard")}>Back to Home</Primary>
+            <button onClick={() => router.push("/programmes")} className="min-h-11 text-[15px] text-muted">See your journey</button>
+          </div>
+        </>)}
+      </div>
+    </Shell>
+  );
+}

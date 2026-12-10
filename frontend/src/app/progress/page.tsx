@@ -1,7 +1,9 @@
 "use client";
 import { AppShell } from "@/components/AppShell";
 import { TrendChart } from "@/components/Charts";
-import { Badge, ButtonLink, Card, Loading, Notice, PageHeader } from "@/components/ui";
+import Link from "next/link";
+import { FEELINGS } from "@/components/today";
+import { Badge, ButtonLink, Card, Loading, Notice } from "@/components/ui";
 import { useApi } from "@/lib/useApi";
 
 const METRICS: [string, string][] = [["mood", "Mood"], ["stress", "Stress"], ["energy", "Energy"], ["sleep_quality", "Sleep quality"], ["motivation", "Motivation"], ["anxiety", "Anxiety"]];
@@ -13,6 +15,11 @@ export default function Progress() {
 
 function ProgressInner() {
   const ov = useApi<any>("/progress/overview");
+  const journey = useApi<any>("/programmes/current/journey");
+  const moods = useApi<any[]>("/mood");
+  const acts = useApi<any[]>("/activities/completed");
+  const letters = useApi<any>("/letters");
+  const wrapped = useApi<any>("/wrapped");
   const weekly = useApi<any>("/progress/weekly-report");
   const monthly = useApi<any>("/progress/monthly-report");
   if (ov.loading) return <Loading />;
@@ -20,8 +27,16 @@ function ProgressInner() {
   if (!m) return <p>Couldn't load progress.</p>;
   return (
     <div>
-      <PageHeader eyebrow="Become stronger" title="Your progress" subtitle="Measured data first. Interpretations are labelled as such." />
-      <Notice>{ov.data.notes[0]}</Notice>
+      <header className="rise pt-2">
+        <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Progress</p>
+        <h1 className="mt-2 text-[34px] leading-tight">How you&apos;ve been doing.</h1>
+        <p className="mt-2 text-[16px] text-ink-soft">A personal picture of your journey. It isn&apos;t a score, and it&apos;s never compared with anyone else.</p>
+      </header>
+      <Overview j={journey.data} moods={moods.data ?? []} acts={acts.data ?? []} goals={m.goals} letters={letters.data} wrapped={wrapped.data} />
+
+      <details className="mt-8 rounded-2xl bg-paper/60 px-4 py-3">
+      <summary className="cursor-pointer text-[15px] text-ink-soft">Explore your progress in more detail</summary>
+      <div className="mt-4"><Notice>{ov.data.notes[0]}</Notice></div>
 
       <h2 className="mb-1 mt-10 text-2xl">Questionnaire scores over time</h2>
       <p className="mb-4 text-sm text-muted">Measured. Dashed lines show commonly used reference points, not diagnoses.</p>
@@ -49,6 +64,7 @@ function ProgressInner() {
       <h2 className="mb-4 mt-10 text-2xl">Monthly report</h2>
       {monthly.error?.status === 402 ? <Card><p className="mb-3 text-ink-soft">{monthly.error.message}</p><ButtonLink href="/billing" size="sm" variant="secondary">See Elite</ButtonLink></Card>
         : monthly.data && <Report r={monthly.data} />}
+      </details>
     </div>
   );
 }
@@ -71,6 +87,76 @@ function Report({ r }: { r: any }) {
           : <p className="text-sm text-ink-soft">No notable differences from the previous period.</p>}
         <p className="mt-3 text-xs text-muted">{r.interpretation.caveat}</p>
       </Card>
+    </div>
+  );
+}
+
+function Stat({ value, label }: { value: React.ReactNode; label: string }) {
+  return <div className="rounded-2xl bg-paper p-4"><p className="font-display text-[28px] leading-none text-ink">{value}</p><p className="mt-1.5 text-[13px] text-muted">{label}</p></div>;
+}
+
+function Overview({ j, moods, acts, goals, letters, wrapped }: { j: any; moods: any[]; acts: any[]; goals: any; letters: any; wrapped: any }) {
+  // Last 28 days of one-tap check-ins, newest last. Feelings are shown by emoji and name, never colour alone.
+  const today = new Date();
+  const byDay: Record<string, string> = {};
+  for (const e of moods) if (e.feeling) byDay[e.entry_date] = e.feeling;
+  const days = Array.from({ length: 28 }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - 27 + i); return d.toISOString().slice(0, 10); });
+  const counts = FEELINGS.map((f) => ({ ...f, n: days.filter((d) => byDay[d] === f.key).length }));
+  const max = Math.max(1, ...counts.map((c) => c.n));
+  const checked = days.filter((d) => byDay[d]).length;
+  const goalsDone = goals?.completed ?? goals?.done ?? null;
+  return (
+    <div className="mt-6 flex flex-col gap-4">
+      <section className="rounded-[1.4rem] bg-paper p-5" aria-label="Your programme">
+        <p className="text-[12px] uppercase tracking-[0.14em] text-muted">Your programme</p>
+        {j ? (<>
+          <h2 className="mt-1 font-display text-[22px]">{j.title}</h2>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-beige" role="progressbar" aria-label="Programme completed" aria-valuenow={j.percent} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded-full bg-sage" style={{ width: `${Math.max(j.percent, 2)}%` }} /></div>
+          <p className="mt-2 text-[13px] text-ink-soft">{j.percent}% · {j.completed_sessions} of {j.total_sessions} sessions · week {j.current_week} of {j.length_weeks}</p>
+          <Link href="/programmes" className="mt-3 inline-flex text-sm text-sage">Open your programme →</Link>
+        </>) : (<>
+          <p className="mt-1 text-[15px] text-ink-soft">You haven&apos;t started a programme. That&apos;s completely fine.</p>
+          <Link href="/programmes" className="mt-2 inline-flex text-sm text-sage">Explore programmes →</Link>
+        </>)}
+      </section>
+
+      <div className="grid grid-cols-3 gap-3">
+        <Stat value={j?.completed_sessions ?? 0} label="Sessions completed" />
+        <Stat value={acts.length} label="Activities done" />
+        <Stat value={checked} label="Check-ins, last 4 weeks" />
+      </div>
+
+      <section className="rounded-[1.4rem] bg-paper p-5" aria-labelledby="ci-h">
+        <h2 id="ci-h" className="font-sans text-[16px] font-medium">Your check-ins, last 4 weeks</h2>
+        <div className="mt-3 grid grid-cols-7 gap-1.5" role="img" aria-label={`Check-ins on ${checked} of the last 28 days`}>
+          {days.map((d) => {
+            const f = FEELINGS.find((x) => x.key === byDay[d]);
+            const label = `${new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" })}: ${f ? f.label : "no check-in"}`;
+            return <span key={d} title={label} className="grid aspect-square place-items-center rounded-lg bg-beige/60 text-[18px]">{f ? f.emoji : <span className="h-1 w-1 rounded-full bg-muted/50" />}</span>;
+          })}
+        </div>
+        <ul className="mt-4 flex flex-col gap-2" aria-label="How often you chose each feeling">
+          {counts.map((c) => (
+            <li key={c.key} className="grid grid-cols-[5.5rem_1fr_1.5rem] items-center gap-2 text-[13px] text-ink-soft">
+              <span>{c.emoji} {c.label}</span>
+              <span className="h-2 overflow-hidden rounded-full bg-beige"><span className="block h-full rounded-full bg-sage" style={{ width: `${(c.n / max) * 100}%` }} /></span>
+              <span className="text-right">{c.n}</span>
+            </li>))}
+        </ul>
+        <p className="mt-3 text-[12px] text-muted">Every feeling is valid. Fewer hard days doesn&apos;t have to mean anything, and more doesn&apos;t mean you&apos;re doing it wrong.</p>
+      </section>
+
+      <section className="rounded-[1.4rem] bg-paper p-5" aria-labelledby="ms-h">
+        <h2 id="ms-h" className="font-sans text-[16px] font-medium">Milestones and reflections</h2>
+        <ul className="mt-2 flex flex-col text-[15px]">
+          {j && j.weeks.filter((w: any) => w.state === "done").map((w: any) => <li key={w.week} className="border-t border-line py-2.5 first:border-t-0">✓ Finished week {w.week}: {w.title}</li>)}
+          {goalsDone ? <li className="border-t border-line py-2.5 first:border-t-0">✓ {goalsDone} {goalsDone === 1 ? "goal" : "goals"} completed</li> : null}
+          {(letters?.archive ?? []).map((l: any) => <li key={l.month} className="border-t border-line py-2.5 first:border-t-0"><Link href="/letters" className="flex justify-between"><span>A letter to myself · {l.month_label ?? l.month}</span><span className="text-muted">›</span></Link></li>)}
+          {(wrapped?.archive ?? []).map((w: any) => <li key={w.month} className="border-t border-line py-2.5 first:border-t-0"><Link href="/wrapped" className="flex justify-between"><span>EUNOIA Wrapped · {w.month_label ?? w.month}</span><span className="text-muted">›</span></Link></li>)}
+          {!(j?.weeks ?? []).some((w: any) => w.state === "done") && !goalsDone && !(letters?.archive ?? []).length && !(wrapped?.archive ?? []).length && <li className="py-2 text-ink-soft">Milestones will gather here as you go.</li>}
+        </ul>
+      </section>
     </div>
   );
 }

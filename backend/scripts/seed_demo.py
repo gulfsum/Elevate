@@ -48,7 +48,7 @@ def main() -> None:
                                           "accept_terms": True, "accept_sensitive_data": True}, headers=H))
     ok(c.post("/api/users/onboarding", headers=H, json={
         "display_name": "Layla", "age_range": "25-34", "country": "AE",
-        "wellness_goals": ["anxiety", "overthinking", "stress"], "current_challenges": ["anxiety", "stress"],
+        "wellness_goals": ["self_esteem", "anxiety", "overthinking", "stress"], "current_challenges": ["anxiety", "stress"],
         "development_goals": ["Sleep before midnight", "Speak up in meetings"], "programme_intensity": "standard",
         "daily_minutes": 15, "consent_ai_processing": True, "acknowledged_not_emergency_service": True}))
     r = ok(c.post("/api/subscriptions/checkout", json={"plan": "premium", "interval": "month"}, headers=H))
@@ -93,18 +93,22 @@ def main() -> None:
         db.get(JournalEntry, __import__("uuid").UUID(e["entry"]["id"])).created_at = now - timedelta(days=days)
     db.commit()
 
-    # Programme: 8-week anxiety programme started 16 days ago, first two weeks done.
-    prog = ok(c.post("/api/programmes", json={"focus": "anxiety", "length_weeks": 8, "intensity": "standard",
-                                              "personal_goals": "Worry less at night; speak up in meetings"}, headers=H))
+    # Programme: 8-week self-esteem programme (3 sessions a week) started 9 days ago; week 1 done, now in week 2.
+    prog = ok(c.post("/api/programmes", json={"focus": "self_esteem", "length_weeks": 8, "intensity": "light",
+                                              "personal_goals": "Be a little kinder to myself"}, headers=H))
     p = db.get(UserProgramme, __import__("uuid").UUID(prog["id"]))
-    p.start_date = date.today() - timedelta(days=16)
+    p.start_date = date.today() - timedelta(days=9)
     db.commit()
     view = ok(c.get("/api/programmes/current"))
-    for w in view["weeks"][:2]:
+    for w in view["weeks"][:1]:
         for d in w["days"]:
-            for i, _a in enumerate(d["activities"]):
-                ok(c.post(f"/api/programmes/{prog['id']}/complete", headers=H,
-                          json={"week": w["week"], "day": d["day"], "activity_index": i}))
+            ok(c.post(f"/api/programmes/{prog['id']}/sessions/{w['week']}/{d['day']}/complete", headers=H, json={"answers": {}}))
+    from app.modules.programmes.models import ActivityCompletion, ProgrammeSessionProgress
+    for row in db.query(ActivityCompletion).filter_by(programme_id=p.id):
+        row.completed_at = datetime.combine(p.start_date + timedelta(days=2 * row.day), time(20, 0), tzinfo=timezone.utc)
+    for row in db.query(ProgrammeSessionProgress).filter_by(programme_id=p.id):
+        row.completed_at = datetime.combine(p.start_date + timedelta(days=2 * row.day), time(20, 0), tzinfo=timezone.utc)
+    db.commit()
 
     # Goals and a companion conversation (mock replies, labelled as such in the UI).
     for g in ["Sleep before midnight on weeknights", "Speak up once in every team meeting"]:
@@ -166,7 +170,8 @@ def seed_eunoia(c, db, user) -> None:  # noqa: ANN001
                     (12, "Grateful for karak with Mariam and laughing until our tea went cold."),
                     (26, "Grateful that I said no to something without feeling awful about it.")):
         e = ok(c.post("/api/journal", json={"body": body, "kind": "gratitude", "tags": ["gratitude"]}, headers=H))
-        db.get(JournalEntry, _uuid.UUID(e["entry"]["id"])).created_at = nov(d)
+        je = db.get(JournalEntry, _uuid.UUID(e["entry"]["id"]))
+        je.created_at, je.favourite = nov(d), d == 26
     db.commit()
 
     ok(c.put("/api/users/me/preferences", headers=H, json={"activities": {"interests": ["outside", "pleasures", "solo_adventure"]}}))

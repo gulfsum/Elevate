@@ -34,6 +34,7 @@ import Wrapped from "@/app/wrapped/page";
 import Twin from "@/app/twin/page";
 import Wellness from "@/app/wellness/page";
 import Thoughts from "@/app/thoughts/page";
+import ProgrammeSession from "@/app/programmes/session/page";
 
 installMockApi();
 
@@ -44,7 +45,7 @@ const ROUTES: Record<string, () => React.ReactNode> = {
   "/progress": Progress, "/library": Library, "/library/article": Article, "/billing": Billing, "/settings": Settings,
   "/help": Help, "/legal/privacy": Privacy, "/legal/terms": Terms,
   "/more": More, "/soundtrack": Soundtrack, "/comfort": Comfort, "/letters": Letters, "/wrapped": Wrapped, "/twin": Twin,
-  "/wellness": Wellness, "/thoughts": Thoughts,
+  "/wellness": Wellness, "/thoughts": Thoughts, "/programmes/session": ProgrammeSession,
 };
 
 function Banner() {

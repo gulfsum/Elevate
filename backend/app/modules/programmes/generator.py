@@ -41,7 +41,7 @@ def build_plan(focus_key: str, length: int, intensity: str) -> dict:
     f = FOCUSES[focus_key]
     weeks = []
     for idx, (theme, phase) in enumerate(week_themes(focus_key, length), start=1):
-        learn = _activity("learn", f"Learn: {theme.title}", 5, text=theme.learn, article=theme.article)
+        learn = _activity("learn", f"Learn: {theme.title}", 10, text=theme.learn, article=theme.article, prompt=theme.reflection)
         reflect = _activity("reflect", "Guided reflection", 10, prompt=theme.reflection)
         keys = list(theme.exercises)
         if focus_key in STABILISATION_ONLY:

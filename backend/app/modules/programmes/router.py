@@ -9,9 +9,10 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db, utcnow
 from app.core.deps import get_current_user
 from app.modules.assessments.models import AssessmentResult
-from app.modules.programmes.content import EX, FOCUSES, LENGTHS
+from app.modules.programmes import sessions as sess
+from app.modules.programmes.content import EX, FOCUS_INFO, FOCUSES, LENGTHS
 from app.modules.programmes.generator import build_plan
-from app.modules.programmes.models import ActivityCompletion, Goal, ProgrammeTemplateStatus, UserProgramme
+from app.modules.programmes.models import ActivityCompletion, Goal, ProgrammeSessionProgress, ProgrammeTemplateStatus, UserProgramme
 from app.modules.safety import detector
 from app.modules.safety import service as safety
 from app.modules.subscriptions.entitlements import user_limits
@@ -82,7 +83,8 @@ def recommend(db: Session, user: User) -> dict:
         if not focus_enabled(db, key):
             continue
         options.append({"focus": key, "name": f.name, "description": f.description, "recommended": key in reasons,
-                        "reasons": reasons.get(key, []), "professional_note": f.requires_professional_note})
+                        "reasons": reasons.get(key, []), "professional_note": f.requires_professional_note,
+                        "weekly_themes": [t.title for t in f.themes], **FOCUS_INFO.get(key, {})})
     options.sort(key=lambda o: (not o["recommended"], -len(o["reasons"])))
     intensity = (p.programme_intensity if p and p.programme_intensity in ("light", "standard", "intensive") else "standard")
     allowed = [L for L in LENGTHS if L <= limits["programme_max_weeks"]]
@@ -194,35 +196,171 @@ class CompleteIn(BaseModel):
     mood_after: int | None = Field(None, ge=0, le=10)
 
 
-@router.post("/{programme_id}/complete")
-def complete_activity(programme_id: uuid.UUID, body: CompleteIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def _owned(db: Session, user: User, programme_id: uuid.UUID) -> UserProgramme:
     prog = db.get(UserProgramme, programme_id)
     if not prog or prog.user_id != user.id:
         raise HTTPException(404, "Programme not found")
+    return prog
+
+
+def _check_open(prog: UserProgramme, week: int) -> None:
     if prog.status != "active":
-        raise HTTPException(409, "This programme isn't active.")
-    try:
-        act = prog.plan["weeks"][body.week - 1]["days"][body.day - 1]["activities"][body.activity_index]
-    except (IndexError, KeyError):
-        raise HTTPException(422, "Unknown activity")
-    if body.week > prog.current_week() + 1:
+        raise HTTPException(409, "This programme is paused. Resume it from the Program tab to continue.")
+    if week > prog.current_week() + 1:
         raise HTTPException(409, "This week hasn't started yet. Take it one step at a time.")
-    existing = db.query(ActivityCompletion).filter_by(programme_id=prog.id, week=body.week, day=body.day,
-                                                      activity_index=body.activity_index).first()
-    if existing:
-        return {"ok": True, "already_completed": True}
-    risk = detector.assess_text(body.reflection)
-    safety.record(db, user.id, "programme_reflection", risk)
-    db.add(ActivityCompletion(user_id=user.id, programme_id=prog.id, week=body.week, day=body.day,
-                              activity_index=body.activity_index, kind=act["kind"], reflection=body.reflection,
-                              mood_before=body.mood_before, mood_after=body.mood_after))
+
+
+def _record(db: Session, user: User, prog: UserProgramme, week: int, day: int, idx: int, reflection: str | None,
+            mood_before: int | None = None, mood_after: int | None = None) -> bool:
+    """Adds a completion if it isn't there yet. Returns True if one was added."""
+    act = prog.plan["weeks"][week - 1]["days"][day - 1]["activities"][idx]
+    if db.query(ActivityCompletion).filter_by(programme_id=prog.id, week=week, day=day, activity_index=idx).first():
+        return False
+    db.add(ActivityCompletion(user_id=user.id, programme_id=prog.id, week=week, day=day, activity_index=idx, kind=act["kind"],
+                              reflection=reflection, mood_before=mood_before, mood_after=mood_after))
+    return True
+
+
+def _finish_if_done(db: Session, prog: UserProgramme) -> None:
+    db.flush()
     total = sum(len(d["activities"]) for w in prog.plan["weeks"] for d in w["days"])
-    done = db.query(ActivityCompletion).filter_by(programme_id=prog.id).count() + 1
-    if done >= total:
+    if db.query(ActivityCompletion).filter_by(programme_id=prog.id).count() >= total:
         prog.status = "completed"
         prog.ended_at = utcnow()
+
+
+@router.post("/{programme_id}/complete")
+def complete_activity(programme_id: uuid.UUID, body: CompleteIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    prog = _owned(db, user, programme_id)
+    try:
+        prog.plan["weeks"][body.week - 1]["days"][body.day - 1]["activities"][body.activity_index]
+    except (IndexError, KeyError):
+        raise HTTPException(422, "Unknown activity")
+    _check_open(prog, body.week)
+    risk = detector.assess_text(body.reflection)
+    if not _record(db, user, prog, body.week, body.day, body.activity_index, body.reflection, body.mood_before, body.mood_after):
+        return {"ok": True, "already_completed": True}
+    safety.record(db, user.id, "programme_reflection", risk)
+    _finish_if_done(db, prog)
     db.commit()
     return {"ok": True, "programme_completed": prog.status == "completed",
+            "safety": safety.build_response(risk, user.profile.country if user.profile else None)}
+
+
+# Sessions (one programme day, played one step per screen) ------------------
+
+def _progress_map(db: Session, prog: UserProgramme) -> dict[tuple[int, int], dict]:
+    out = {}
+    for p in db.query(ProgrammeSessionProgress).filter_by(programme_id=prog.id):
+        out[(p.week, p.day)] = {"step": p.step if p.status != "completed" else 0, "status": p.status,
+                                "completed_on": p.completed_at.date() if p.completed_at else None}
+    # Sessions finished activity-by-activity (before the session player) count too.
+    last: dict[tuple[int, int], date] = {}
+    for c in db.query(ActivityCompletion).filter_by(programme_id=prog.id):
+        k = (c.week, c.day)
+        d = c.completed_at.date()
+        last[k] = max(last.get(k, d), d)
+    for k, d in last.items():
+        out.setdefault(k, {"step": 0, "status": "completed", "completed_on": None})
+        if out[k]["completed_on"] is None:
+            days = prog.plan["weeks"][k[0] - 1]["days"]
+            n = len(days[k[1] - 1]["activities"]) if k[1] - 1 < len(days) else 0
+            if sum(1 for c in db.query(ActivityCompletion).filter_by(programme_id=prog.id, week=k[0], day=k[1])) >= n:
+                out[k]["completed_on"] = d
+    return out
+
+
+def journey_for(db: Session, user: User) -> dict | None:
+    prog = _active(db, user)
+    if not prog:
+        return None
+    return sess.journey(_programme_view(db, prog), _progress_map(db, prog))
+
+
+@router.get("/current/journey")
+def current_journey(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    j = journey_for(db, user)
+    if j:
+        f = FOCUSES[j["focus"]]
+        j.update({"description": f.description, **FOCUS_INFO.get(j["focus"], {})})
+    return j
+
+
+def _day(prog: UserProgramme, week: int, day: int) -> tuple[dict, dict]:
+    try:
+        w = prog.plan["weeks"][week - 1]
+        return w, w["days"][day - 1]
+    except (IndexError, KeyError):
+        raise HTTPException(404, "Session not found")
+
+
+@router.get("/{programme_id}/sessions/{week}/{day}")
+def get_session(programme_id: uuid.UUID, week: int, day: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    prog = _owned(db, user, programme_id)
+    view = _programme_view(db, prog)
+    w, d = _day(prog, week, day)
+    done = all(a["completed"] for a in view["weeks"][week - 1]["days"][day - 1]["activities"])
+    p = db.query(ProgrammeSessionProgress).filter_by(programme_id=prog.id, week=week, day=day).first()
+    return {"programme_id": str(prog.id), "week": week, "day": day, "title": sess.session_title(d), "completed": done,
+            "locked": week > prog.current_week() + 1, "paused": prog.status != "active",
+            "steps": sess.steps(w, d, prog.length_weeks, prog.plan["focus_name"]),
+            "progress": {"step": p.step, "answers": p.answers or {}, "status": p.status} if p else {"step": 0, "answers": {}, "status": "new"}}
+
+
+class ProgressIn(BaseModel):
+    step: int = Field(ge=0, le=60)
+    answers: dict[str, str | int | None] = Field(default_factory=dict, max_length=40)
+
+
+def _clean(answers: dict) -> dict:
+    return {str(k)[:24]: (v[:5000] if isinstance(v, str) else v) for k, v in answers.items()}
+
+
+@router.put("/{programme_id}/sessions/{week}/{day}/progress")
+def save_progress(programme_id: uuid.UUID, week: int, day: int, body: ProgressIn, db: Session = Depends(get_db),
+                  user: User = Depends(get_current_user)):
+    prog = _owned(db, user, programme_id)
+    _day(prog, week, day)
+    _check_open(prog, week)
+    p = db.query(ProgrammeSessionProgress).filter_by(programme_id=prog.id, week=week, day=day).first()
+    if not p:
+        p = ProgrammeSessionProgress(user_id=user.id, programme_id=prog.id, week=week, day=day)
+        db.add(p)
+    p.step, p.answers = body.step, _clean(body.answers)   # a finished session stays finished when revisited
+    db.commit()
+    return {"ok": True, "step": p.step}
+
+
+class SessionDoneIn(BaseModel):
+    answers: dict[str, str | int | None] = Field(default_factory=dict, max_length=40)
+
+
+@router.post("/{programme_id}/sessions/{week}/{day}/complete")
+def complete_session(programme_id: uuid.UUID, week: int, day: int, body: SessionDoneIn, db: Session = Depends(get_db),
+                     user: User = Depends(get_current_user)):
+    """Marks every activity in the session complete, keeping any answers as reflections."""
+    prog = _owned(db, user, programme_id)
+    _, d = _day(prog, week, day)
+    _check_open(prog, week)
+    a = _clean(body.answers)
+    text = " ".join(v for v in a.values() if isinstance(v, str))
+    risk = detector.assess_text(text or None)
+    safety.record(db, user.id, "programme_reflection", risk)
+    feel = a.get("feel")
+    mood_after = feel if isinstance(feel, int) and 0 <= feel <= 10 else None
+    for i in range(len(d["activities"])):
+        r = a.get(f"q{i}")
+        _record(db, user, prog, week, day, i, r if isinstance(r, str) and r.strip() else None, None, mood_after)
+    p = db.query(ProgrammeSessionProgress).filter_by(programme_id=prog.id, week=week, day=day).first()
+    if not p:
+        p = ProgrammeSessionProgress(user_id=user.id, programme_id=prog.id, week=week, day=day)
+        db.add(p)
+    p.answers, p.status, p.step = a, "completed", 0
+    p.completed_at = p.completed_at or utcnow()
+    _finish_if_done(db, prog)
+    db.commit()
+    j = sess.journey(_programme_view(db, prog), _progress_map(db, prog)) if prog.status != "completed" else None
+    return {"ok": True, "programme_completed": prog.status == "completed", "journey": j,
             "safety": safety.build_response(risk, user.profile.country if user.profile else None)}
 
 

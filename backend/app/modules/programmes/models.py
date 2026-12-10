@@ -4,7 +4,7 @@ from datetime import date, datetime
 from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.crypto import EncryptedText
+from app.core.crypto import EncryptedJSON, EncryptedText
 from app.core.db import Base, TimestampMixin, new_id, utcnow
 
 
@@ -60,4 +60,21 @@ class Goal(Base, TimestampMixin):
     title: Mapped[str] = mapped_column(EncryptedText)
     target_date: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(16), default="active")  # active | done | dropped
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ProgrammeSessionProgress(Base):
+    """Where someone is inside a session (one programme day), so they can pause and resume without losing work."""
+    __tablename__ = "programme_session_progress"
+    __table_args__ = (UniqueConstraint("programme_id", "week", "day"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    programme_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user_programmes.id", ondelete="CASCADE"), index=True)
+    week: Mapped[int] = mapped_column(Integer)
+    day: Mapped[int] = mapped_column(Integer)
+    step: Mapped[int] = mapped_column(Integer, default=0)
+    answers: Mapped[dict | None] = mapped_column(EncryptedJSON)
+    status: Mapped[str] = mapped_column(String(16), default="in_progress")  # in_progress | completed
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -86,3 +86,75 @@ def test_elite_gets_24_weeks(client):
     register(client)
     upgrade(client, "elite", "year")
     assert client.post("/api/programmes", json={"focus": "self_esteem", "length_weeks": 24}).status_code == 201
+
+
+# EUNOIA 2.4: Program tab, session player, Home card ----------------------
+
+def test_library_explains_each_programme(user_client):
+    opts = user_client.get("/api/programmes/recommendations").json()["options"]
+    for o in opts:
+        assert o["for_whom"] and o["expect"] and o["kind"] and o["weekly_themes"]
+    trauma = next(o for o in opts if o["focus"] == "trauma_stabilisation")
+    assert "professional" in trauma["kind"]
+
+
+def test_home_card_without_programme(user_client):
+    assert user_client.get("/api/today").json()["programme"] == {"state": "none"}
+    assert user_client.get("/api/programmes/current/journey").json() is None
+
+
+def test_session_flow_pause_resume_complete(premium_client):
+    c = premium_client
+    p = c.post("/api/programmes", json={"focus": "self_esteem", "length_weeks": 8, "intensity": "light"}).json()
+    j = c.get("/api/programmes/current/journey").json()
+    assert j["completed_sessions"] == 0 and j["total_sessions"] == 24 and j["percent"] == 0
+    n = j["next_session"]
+    assert (n["week"], n["day"], n["status"]) == (1, 1, "available")
+    assert j["weeks"][0]["state"] == "current" and j["weeks"][3]["sessions"][0]["status"] == "locked"
+    home = c.get("/api/today").json()["programme"]
+    assert home["state"] == "next" and home["session"]["title"] == n["title"]
+
+    s = c.get(f"/api/programmes/{p['id']}/sessions/1/1").json()
+    kinds = [x["type"] for x in s["steps"]]
+    assert kinds[0] == "intro" and kinds[-2:] == ["reflection", "complete"] and "self-guided" in s["steps"][0]["note"]
+    assert s["progress"]["step"] == 0
+
+    # Pause part-way, come back later: the step and answers are still there.
+    assert c.put(f"/api/programmes/{p['id']}/sessions/1/1/progress", json={"step": 2, "answers": {"q0": "a thought"}}).status_code == 200
+    again = c.get(f"/api/programmes/{p['id']}/sessions/1/1").json()["progress"]
+    assert again["step"] == 2 and again["answers"] == {"q0": "a thought"}
+    assert c.get("/api/programmes/current/journey").json()["next_session"]["status"] == "in_progress"
+
+    r = c.post(f"/api/programmes/{p['id']}/sessions/1/1/complete", json={"answers": {"q0": "a thought", "feel": 7}}).json()
+    assert r["ok"] and r["journey"]["completed_sessions"] == 1 and r["journey"]["done_today"]
+    assert (r["journey"]["next_session"]["week"], r["journey"]["next_session"]["day"]) == (1, 2)
+    assert c.get("/api/programmes/current").json()["weeks"][0]["days"][0]["activities"][0]["completed"]
+    assert c.get("/api/today").json()["programme"]["state"] == "done_today"
+    # Completing again is harmless, and a finished session can be revisited.
+    assert c.post(f"/api/programmes/{p['id']}/sessions/1/1/complete", json={}).json()["journey"]["completed_sessions"] == 1
+    assert c.get(f"/api/programmes/{p['id']}/sessions/1/1").json()["completed"] is True
+
+
+def test_sessions_are_private_and_respect_locks(premium_client):
+    from tests.conftest import make_client, register
+    p = premium_client.post("/api/programmes", json={"focus": "anxiety", "length_weeks": 8, "intensity": "light"}).json()
+    assert premium_client.post(f"/api/programmes/{p['id']}/sessions/5/1/complete", json={}).status_code == 409
+    assert premium_client.put(f"/api/programmes/{p['id']}/sessions/9/1/progress", json={"step": 1}).status_code == 404
+    premium_client.post(f"/api/programmes/{p['id']}/adjust", json={"action": "pause"})
+    assert premium_client.post(f"/api/programmes/{p['id']}/sessions/1/1/complete", json={}).status_code == 409
+    assert premium_client.get("/api/today").json()["programme"]["state"] == "paused"
+    other = make_client()
+    register(other, email="someone-else@example.com")
+    assert other.get(f"/api/programmes/{p['id']}/sessions/1/1").status_code == 404
+    assert other.put(f"/api/programmes/{p['id']}/sessions/1/1/progress", json={"step": 1}).status_code == 404
+
+
+def test_journal_favourites_and_calendar(user_client):
+    e = user_client.post("/api/journal", json={"body": "A quiet morning."}).json()["entry"]
+    assert e["favourite"] is False
+    assert user_client.patch(f"/api/journal/{e['id']}/favourite", json={"favourite": True}).json()["favourite"]
+    assert [x["id"] for x in user_client.get("/api/journal?favourite=true").json()] == [e["id"]]
+    day = e["created_at"][:10]
+    cal = user_client.get(f"/api/journal/calendar?month={day[:7]}").json()
+    assert cal["days"] == {day: 1}
+    assert len(user_client.get(f"/api/journal?day={day}").json()) == 1

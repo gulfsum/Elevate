@@ -192,3 +192,10 @@ def test_export_includes_new_data(user_client):
     user_client.get("/api/thoughts/today")
     data = user_client.get("/api/users/me/export").json()
     assert data["daily_thoughts_shown"] and "womens_wellness" in data and "activity_feedback" in data
+
+
+def test_another_thought_is_from_the_vetted_pool(user_client):
+    first = user_client.get("/api/thoughts/today").json()
+    nxt = user_client.get(f"/api/thoughts/another?exclude={first['id']}").json()
+    assert nxt["id"] != first["id"] and nxt["text"]
+    assert nxt["attribution"] == "original" or nxt["author"]

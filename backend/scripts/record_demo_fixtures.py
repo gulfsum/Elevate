@@ -32,6 +32,8 @@ PATHS = [
     "/wellness/cycle", "/soundtrack", "/soundtrack/options", "/soundtrack/today", "/soundtrack/discover", "/soundtrack/saved",
     "/comfort", "/comfort/suggestion", "/letters", "/wrapped", "/twin", "/twin/discover", "/twin/saved", "/twin/requests",
     "/twin/connections", "/twin/blocks",
+    # EUNOIA 2.4
+    "/programmes/current/journey", "/activities/completed", "/journal?favourite=true",
 ]
 # Recorded again after a one-tap check-in, so the preview can show the "after" state.
 AFTER = ["/today", "/soundtrack", "/soundtrack/today", "/comfort/suggestion", "/activities/suggestion", "/mood/today"]
@@ -60,6 +62,21 @@ def main() -> None:
         rec(f"/companion/conversations/{cv['id']}")
 
     texts: dict[str, str] = {}
+    j = gets["/programmes/current/journey"]["body"]
+    for w in j["weeks"]:
+        for sn in w["sessions"]:
+            rec(f"/programmes/{j['id']}/sessions/{w['week']}/{sn['day']}")
+    from datetime import date as _date
+    t = _date.today()
+    for mo in {t.strftime("%Y-%m"), (t.replace(day=1) - __import__("datetime").timedelta(days=1)).strftime("%Y-%m")}:
+        rec(f"/journal/calendar?month={mo}")
+    for e in gets["/journal"]["body"]:
+        rec(f"/journal?day={e['created_at'][:10]}")
+    another, seen = [], [gets["/thoughts/today"]["body"]["id"]]
+    for _ in range(8):
+        x = c.get("/api/thoughts/another?exclude=" + ",".join(seen)).json()
+        seen.append(x["id"])
+        another.append(x)
     for mood in gets["/soundtrack"]["body"]["moods"]:
         rec(f"/soundtrack/moods/{mood['key']}")
     for lt in gets["/letters"]["body"]["archive"]:
@@ -90,7 +107,7 @@ def main() -> None:
 
     safety = {lvl: build_response(Assessment(level=lvl, categories=[]), "AE") for lvl in ("check_in", "elevated", "urgent")}
     out = {
-        "gets": gets, "cards": cards, "texts": texts, "quick": quick, "after": after,
+        "gets": gets, "cards": cards, "texts": texts, "another": another, "quick": quick, "after": after,
         "instruments": {k: asdict(v) for k, v in INSTRUMENTS.items()},
         "reflective": {k: asdict(v) for k, v in REFLECTIVE.items()},
         "safety_check": SAFETY_CHECK, "disclaimer": DISCLAIMER, "safety": safety,

@@ -31,7 +31,8 @@ export function MoodCard({ checkin, onDone }: { checkin: any; onDone: () => void
   const response = res?.response ?? checkin?.response;
   return (
     <DarkCard aria-labelledby="mood-h">
-      <h2 id="mood-h" className="font-sans text-[17px] font-medium text-ink">How are you feeling today?</h2>
+      <p className="text-[12px] uppercase tracking-[0.14em] text-muted">Your daily check-in</p>
+      <h2 id="mood-h" className="mt-1 font-sans text-[17px] font-medium text-ink">How are you feeling today?</h2>
       <div className="mt-4 grid grid-cols-5 gap-1" role="radiogroup" aria-label="How are you feeling today?">
         {FEELINGS.map((f) => (
           <button key={f.key} role="radio" aria-checked={current === f.key} disabled={!!busy} onClick={() => pick(f.key)}
@@ -44,7 +45,7 @@ export function MoodCard({ checkin, onDone }: { checkin: any; onDone: () => void
       {response && <p className="fade-in mt-4 text-[15px] leading-relaxed text-ink-soft">{response}</p>}
       {current && (
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-muted">Add a little more (optional)</summary>
+          <summary className="cursor-pointer text-muted">Anything shaping today? (optional)</summary>
           <div className="mt-3 flex flex-wrap gap-2">
             {TAGS.map((t) => (
               <button key={t} aria-pressed={tags.includes(t)} onClick={() => { const n = tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t]; setTags(n); pick(current, n); }}
@@ -63,8 +64,14 @@ export function MoodCard({ checkin, onDone }: { checkin: any; onDone: () => void
   );
 }
 
-export function ThoughtCard({ thought }: { thought: any }) {
-  const [fav, setFav] = useState<boolean>(thought.favourite);
+export function ThoughtCard({ thought: initial }: { thought: any }) {
+  const [thought, setThought] = useState(initial);
+  const [seen, setSeen] = useState<string[]>([initial.id]);
+  const [fav, setFav] = useState<boolean>(initial.favourite);
+  async function another() {
+    const n = await get<any>(`/thoughts/another?exclude=${seen.join(",")}`);
+    setThought(n); setFav(n.favourite); setSeen([...seen, n.id]);
+  }
   async function toggle() {
     setFav(!fav);
     try { fav ? await del(`/thoughts/${thought.id}/favourite`) : await put(`/thoughts/${thought.id}/favourite`, {}); } catch { setFav(fav); }
@@ -75,11 +82,14 @@ export function ThoughtCard({ thought }: { thought: any }) {
   }
   return (
     <section className="rounded-[1.4rem] bg-cream p-5 text-forest" aria-label="Today's thought">
-      <span className="inline-block rounded-full bg-[#dfe8d9] px-3 py-1 text-[12px] font-medium uppercase tracking-[0.12em] text-[#3d6b48]">Today&apos;s thought</span>
+      <span className="inline-block rounded-full bg-[#dfe8d9] px-3 py-1 text-[12px] font-medium uppercase tracking-[0.12em] text-[#3d6b48]">A thought for today</span>
       <blockquote className="mt-3 font-display text-[22px] leading-snug">“{thought.text}”</blockquote>
       <div className="mt-3 flex items-center justify-between">
         <p className="text-[13px] text-moss">{thought.author ? `${thought.author}${thought.source ? ` · ${thought.source}` : ""}` : thought.source}</p>
         <div className="flex gap-1">
+          <button onClick={another} aria-label="Show another thought" className="rounded-full p-2 hover:bg-[#e6e0d2]">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3d6b48" strokeWidth="1.7" strokeLinecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" /></svg>
+          </button>
           <button onClick={toggle} aria-pressed={fav} aria-label={fav ? "Remove from favourites" : "Save to favourites"} className="rounded-full p-2 hover:bg-[#e6e0d2]">
             <svg width="18" height="18" viewBox="0 0 24 24" fill={fav ? "#3d6b48" : "none"} stroke="#3d6b48" strokeWidth="1.7"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
           </button>
@@ -112,7 +122,8 @@ export function ActivityCard({ suggestion }: { suggestion: any }) {
         <h2 className="font-sans text-[17px] font-medium">A little something for today</h2>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e9bb84" strokeWidth="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
       </div>
-      <div className="mt-4 aspect-[16/9] overflow-hidden rounded-2xl"><Scene kind={ACTIVITY_SCENE[a.category] ?? "hills"} /></div>
+      <p className="mt-1 text-[13px] text-muted">One optional idea, based on your preferences and energy.</p>
+      <div className="mt-4 aspect-[21/9] overflow-hidden rounded-2xl"><Scene kind={ACTIVITY_SCENE[a.category] ?? "hills"} /></div>
       <h3 className="mt-4 font-sans text-[18px] font-semibold">{a.title}</h3>
       <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">{a.text}</p>
       <p className="mt-2 text-[13px] text-muted">{mins} · {a.effort === 1 ? "Gentle activity" : a.effort === 2 ? "Easy-going" : "A little effort"}</p>
@@ -175,6 +186,67 @@ export function Banner({ href, eyebrow, text }: { href: string; eyebrow: string;
     <Link href={href} className="rise flex items-center justify-between rounded-[1.4rem] border border-sage/40 bg-sage-soft px-5 py-4">
       <span><span className="block text-[12px] uppercase tracking-[0.14em] text-sage">{eyebrow}</span><span className="mt-1 block font-display text-[18px] text-ink">{text}</span></span>
       <span aria-hidden="true" className="text-sage">→</span>
+    </Link>
+  );
+}
+
+export function ProgrammeCard({ p }: { p: any }) {
+  const eyebrow = <span className="inline-block rounded-full bg-sage-soft px-3 py-1 text-[12px] font-medium uppercase tracking-[0.12em] text-sage">Your programme</span>;
+  const shell = "rise rounded-[1.4rem] border border-sage/30 bg-paper p-5";
+  if (!p || p.state === "none" || p.state === "finished")
+    return (
+      <section className={shell} aria-label="Your programme">
+        {eyebrow}
+        <h2 className="mt-3 font-display text-[26px] leading-tight">{p?.state === "finished" ? "You finished your programme." : "Let’s find a starting point."}</h2>
+        <p className="mt-1.5 text-[15px] text-ink-soft">{p?.state === "finished" ? `${p.title}. Take a moment to notice how far you’ve come. When you’re ready, you can choose another.` : "A programme is a gentle, step-by-step journey: a few short sessions a week, at your own pace."}</p>
+        <Link href="/programmes" className="mt-4 flex min-h-12 w-full items-center justify-center rounded-full bg-cream px-5 text-[16px] font-medium text-forest">Explore programmes →</Link>
+      </section>
+    );
+  const s = p.session;
+  return (
+    <section className={shell} aria-label="Your programme">
+      <div className="flex items-center justify-between">{eyebrow}<span className="text-[13px] text-muted">Week {p.week} of {p.length_weeks}</span></div>
+      <p className="mt-3 text-[14px] text-muted">{p.title}</p>
+      {p.state === "done_today" ? (
+        <>
+          <h2 className="mt-1 font-display text-[26px] leading-tight">You’ve completed today’s session.</h2>
+          <p className="mt-1.5 text-[15px] text-ink-soft">That’s enough for today. Rest is part of it too.{s ? ` Next time: ${s.title}.` : ""}</p>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-beige"><div className="h-full rounded-full bg-sage" style={{ width: `${p.percent}%` }} /></div>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <Link href="/programmes" className="text-sage">See your journey →</Link>
+            {s && <Link href={`/programmes/session?id=${p.programme_id}&week=${s.week}&day=${s.day}`} className="text-muted">Start the next one early</Link>}
+          </div>
+        </>
+      ) : p.state === "paused" ? (
+        <>
+          <h2 className="mt-1 font-display text-[26px] leading-tight">Your programme is paused.</h2>
+          <p className="mt-1.5 text-[15px] text-ink-soft">Pick it up whenever you’re ready. Nothing is lost.</p>
+          <Link href="/programmes" className="mt-4 flex min-h-12 w-full items-center justify-center rounded-full bg-cream px-5 text-[16px] font-medium text-forest">Open my programme →</Link>
+        </>
+      ) : s ? (
+        <>
+          <h2 className="mt-1 font-display text-[26px] leading-tight">Today’s next step.</h2>
+          <p className="mt-2 text-[15px] text-ink-soft"><span className="text-muted">Today’s session: </span>{s.title}</p>
+          <p className="mt-1 text-[13px] text-muted">{s.minutes_label} · {s.type}{s.status === "in_progress" ? " · Started" : ""}</p>
+          <Link href={`/programmes/session?id=${p.programme_id}&week=${s.week}&day=${s.day}`}
+            className="mt-4 flex min-h-12 w-full items-center justify-center rounded-full bg-cream px-5 text-[16px] font-medium text-forest">{s.status === "in_progress" ? "Continue where you left off →" : "Continue programme →"}</Link>
+        </>
+      ) : (
+        <>
+          <h2 className="mt-1 font-display text-[26px] leading-tight">This week is done.</h2>
+          <p className="mt-1.5 text-[15px] text-ink-soft">The next week opens soon. Until then, there’s nothing you need to do.</p>
+          <Link href="/programmes" className="mt-4 inline-flex text-sm text-sage">See your journey →</Link>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function MiniLink({ href, eyebrow, text }: { href: string; eyebrow: string; text: string }) {
+  return (
+    <Link href={href} className="flex min-h-14 items-center justify-between gap-3 border-t border-line px-1 py-3 first:border-t-0">
+      <span className="min-w-0"><span className="block text-[11px] uppercase tracking-[0.14em] text-sage">{eyebrow}</span><span className="block truncate text-[15px] text-ink">{text}</span></span>
+      <span aria-hidden="true" className="text-muted">→</span>
     </Link>
   );
 }

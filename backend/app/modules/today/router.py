@@ -21,6 +21,24 @@ EXERCISE_FOR = {"struggling": "grounding_54321", "not_great": "paced_breathing",
                 "good": "self_compassion_break", "great": "values_action", None: "paced_breathing"}
 
 
+def programme_card(db: Session, user: User) -> dict:
+    """The main Home action: the person's real programme and next session, or how to find one."""
+    from app.modules.programmes.models import UserProgramme
+    from app.modules.programmes.router import journey_for
+
+    j = journey_for(db, user)
+    if j:
+        n = j["next_session"]
+        state = "paused" if j["status"] == "paused" else "done_today" if j["done_today"] else "next" if n else "week_done"
+        return {"state": state, "programme_id": j["id"], "title": j["title"], "week": j["current_week"], "length_weeks": j["length_weeks"],
+                "percent": j["percent"], "completed_sessions": j["completed_sessions"], "total_sessions": j["total_sessions"],
+                "session": {k: n[k] for k in ("week", "day", "title", "type", "minutes_label", "status")} if n else None}
+    last = (db.query(UserProgramme).filter_by(user_id=user.id, status="completed").order_by(UserProgramme.ended_at.desc()).first())
+    if last:
+        return {"state": "finished", "title": last.plan["focus_name"]}
+    return {"state": "none"}
+
+
 def exercise_for(db: Session, user: User, feeling: str | None) -> dict:
     from app.modules.programmes.router import today as programme_today
 
@@ -47,7 +65,7 @@ def today(db: Session = Depends(get_db), user: User = Depends(get_current_user))
     if "daily_thought" in j["unlocked"]:
         t = thoughts.today_for(db, user)
         thought = thoughts.out(db, user, t) if t else None
-    activity = suggest_for(db, user) if "activities" in j["unlocked"] and e else None
+    activity = suggest_for(db, user) if "activities" in j["unlocked"] else None
     from app.modules.comfort.router import suggestion as comfort_suggestion
     from app.modules.letters.router import ready_for as letter_ready
     from app.modules.soundtrack.router import preview_for as soundtrack_preview
@@ -55,5 +73,6 @@ def today(db: Session = Depends(get_db), user: User = Depends(get_current_user))
     extras_on = "activities" in j["unlocked"]     # after the first few days, so week one stays simple
     return {"soundtrack": soundtrack_preview(db, user) if extras_on else None,
             "comfort": comfort_suggestion(db, user) if extras_on else None,
-            "letter": letter_ready(db, user), "wrapped": wrapped_ready(db, user),"name": user.profile.display_name if user.profile else None, "journey": j, "checkin": checkin,
+            "letter": letter_ready(db, user), "wrapped": wrapped_ready(db, user),"name": user.profile.display_name if user.profile else None,
+            "programme": programme_card(db, user), "journey": j, "checkin": checkin,
             "thought": thought, "activity": activity, "exercise": exercise_for(db, user, e.feeling if e else None) if e else None}

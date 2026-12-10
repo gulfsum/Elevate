@@ -6,6 +6,7 @@ import { cx, Loading } from "./ui";
 
 const I = {
   today: <path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" />,
+  program: <><path d="M5 19c2-6 5-10 14-14" /><circle cx="5" cy="19" r="1.6" /><circle cx="11.5" cy="11" r="1.6" /><circle cx="19" cy="5" r="1.6" /></>,
   companion: <path d="M12 4c4.4 0 8 3 8 6.8s-3.6 6.7-8 6.7c-.9 0-1.8-.1-2.6-.3L5 19l1-3.4C4.8 14.4 4 12.7 4 10.8 4 7 7.6 4 12 4z" />,
   journal: <><rect x="5" y="3.5" width="14" height="17" rx="2" /><path d="M9 3.5v17M12 8h4M12 11h4" /></>,
   progress: <><path d="M4 20h16" /><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5" /></>,
@@ -15,7 +16,8 @@ function Icon({ name }: { name: keyof typeof I }) {
 }
 
 export const TABS = [
-  { href: "/dashboard", label: "Today", icon: "today" as const },
+  { href: "/dashboard", label: "Home", icon: "today" as const },
+  { href: "/programmes", label: "Program", icon: "program" as const },
   { href: "/companion", label: "Companion", icon: "companion" as const },
   { href: "/journal", label: "Journal", icon: "journal" as const },
   { href: "/progress", label: "Progress", icon: "progress" as const },
@@ -29,7 +31,6 @@ export const MORE = [
   { href: "/wrapped", label: "EUNOIA Wrapped", hint: "Another month of being you" },
   { href: "/twin", label: "EUNOIA Twin", hint: "Someone nearby shares your vibe" },
   { href: "/thoughts", label: "Daily Thoughts", hint: "History and favourites" },
-  { href: "/programmes", label: "Programmes", hint: "Structured weeks, at your pace" },
   { href: "/assessments", label: "Check-ups", hint: "Recognised questionnaires" },
   { href: "/library", label: "Library", hint: "Short reads and exercises" },
   { href: "/wellness", label: "Women's Wellness", hint: "Optional cycle tracking" },
@@ -101,11 +102,12 @@ export function AppShell({ children, roles, allowOnboarding, wide }: { children:
           </div>
         </header>
         <main id="main" className={cx("mx-auto w-full flex-1 px-4 pb-28 pt-4 sm:px-8 lg:pb-12 lg:pt-8", wide ? "max-w-5xl" : "max-w-3xl")}>{children}</main>
-        <nav aria-label="Main mobile" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-ivory/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        <nav aria-label="Main mobile" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-ivory/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
           {TABS.map((n) => (
             <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined}
-              className={cx("flex flex-col items-center gap-1 pb-2.5 pt-3 text-[12px]", active(n.href) ? "text-ink font-medium" : "text-muted")}>
-              <Icon name={n.icon} />{n.label}
+              className={cx("relative flex min-h-[56px] flex-col items-center justify-center gap-1 pb-2.5 pt-3 text-[11.5px] transition-colors", active(n.href) ? "text-ink font-medium" : "text-muted")}>
+              <span aria-hidden="true" className={cx("absolute top-0 h-[3px] w-8 rounded-b-full bg-sage transition-opacity", active(n.href) ? "opacity-100" : "opacity-0")} />
+              <span className={cx("rounded-full px-3 py-0.5 transition-colors", active(n.href) && "bg-beige")}><Icon name={n.icon} /></span>{n.label}
             </Link>
           ))}
         </nav>

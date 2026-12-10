@@ -21,6 +21,17 @@ def today(db: Session = Depends(get_db), user: User = Depends(get_current_user))
     return service.out(db, user, t, date.today())
 
 
+@router.get("/another")
+def another(exclude: str = "", db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Another thought on request. Uses the same vetted pool (attributed quotes must be verified)."""
+    skip = {x for x in exclude.split(",")[:50] if x}
+    pool = [t for t in service.usable(db) if str(t.id) not in skip] or service.usable(db)
+    if not pool:
+        raise HTTPException(404, "No thought available.")
+    import random
+    return service.out(db, user, random.choice(pool))
+
+
 @router.get("/history")
 def history(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     rows = db.query(DailyThoughtShown).filter_by(user_id=user.id).order_by(DailyThoughtShown.shown_on.desc()).limit(60).all()

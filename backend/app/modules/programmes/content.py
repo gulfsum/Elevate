@@ -366,3 +366,30 @@ MAINTENANCE = [
 
 LENGTHS = (4, 8, 12, 24)
 INTENSITY_DAYS = {"light": 3, "standard": 5, "intensive": 7}
+
+
+# Shown before someone starts a programme: what it covers, who it's for, what to expect and what kind of support it is.
+SELF_GUIDED = "Self-guided wellbeing programme. Educational, not clinical treatment."
+FOCUS_INFO: dict[str, dict] = {
+    "self_esteem": {"short": "Self-esteem and self-worth", "for_whom": "Anyone who is hard on themselves or wants to feel steadier in who they are.",
+                    "expect": "Short lessons on how self-perception forms, noticing your inner voice, and small actions that build confidence.",
+                    "kind": SELF_GUIDED},
+    "anxiety": {"short": "Calmer days, less overthinking", "for_whom": "People whose worries or overthinking take up more space than they'd like.",
+                "expect": "Understanding anxiety, calming the body, containing worry and gently testing anxious predictions.",
+                "kind": SELF_GUIDED},
+    "low_mood": {"short": "Reconnecting with everyday life", "for_whom": "Anyone feeling flat, low on energy or less interested in things lately.",
+                 "expect": "Finding small activities that help you reconnect with everyday life, steadier routines and kinder self-talk.",
+                 "kind": SELF_GUIDED},
+    "stress_burnout": {"short": "Managing everyday stress", "for_whom": "People who feel stretched thin, tired or close to burning out.",
+                       "expect": "Noticing stress early, real rest, sleep, setting limits and a rhythm you can keep.",
+                       "kind": SELF_GUIDED},
+    "trauma_stabilisation": {"short": "Feeling safer and more settled", "for_whom": "People affected by difficult experiences who want skills for feeling grounded.",
+                             "expect": "Grounding, calming and routine skills only. It does not revisit or process memories.",
+                             "kind": "Self-guided stabilisation skills. Best used alongside support from a trained professional."},
+    "relationships": {"short": "Building healthier relationships", "for_whom": "Anyone who wants to understand their patterns with the people close to them.",
+                      "expect": "Relationship patterns, soothing relationship worries, communicating needs, boundaries and repair.",
+                      "kind": SELF_GUIDED},
+    "emotional_regulation": {"short": "Understanding emotional patterns", "for_whom": "People who feel their emotions are sometimes too big or hard to read.",
+                             "expect": "Learning how to respond to difficult emotions: naming them, allowing them and choosing how to act.",
+                             "kind": SELF_GUIDED},
+}

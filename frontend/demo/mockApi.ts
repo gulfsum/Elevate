@@ -163,6 +163,59 @@ const twinPeople = () => {
   return out;
 };
 
+let anotherIdx = -1;
+let SAVED_JOURNEY: any = null, SAVED_CURRENT: any = null;
+// Someone who signs up in the preview starts fresh: no programme yet, their own name, and a clean first week if they start one.
+function startFresh(name: string) {
+  const J = G["/programmes/current/journey"];
+  if (J) {
+    for (const w of J.weeks) for (const s of w.sessions) {
+      s.status = w.week <= 2 ? "available" : "locked";
+      const S = G[`/programmes/${J.id}/sessions/${w.week}/${s.day}`];
+      if (S) { S.completed = false; S.locked = w.week > 2; S.progress = { step: 0, answers: {}, status: "new" }; }
+    }
+    J.done_today = false;
+    G["/programmes/current"]?.weeks.forEach((w: any) => w.days.forEach((d: any) => d.activities.forEach((a: any) => (a.completed = false))));
+    SAVED_JOURNEY = J; SAVED_CURRENT = G["/programmes/current"];
+  }
+  G["/programmes/current/journey"] = null; G["/programmes/current"] = null;
+  for (const t of [G["/today"], ...Object.values(F.after ?? {}).map((v: any) => v["/today"])]) {
+    if (!t) continue;
+    t.name = name; t.programme = { state: "none" }; t.letter = null; t.wrapped = null;
+  }
+  if (G["/today"]) G["/today"].checkin = null;
+}
+function sessionInfo(week: number, day: number) {
+  const J = G["/programmes/current/journey"];
+  const S = G[`/programmes/${J.id}/sessions/${week}/${day}`];
+  const intro = S?.steps?.[0] ?? {};
+  const main = S?.steps?.find((x: any) => ["learn", "practice", "question"].includes(x.type)) ?? {};
+  return { week_title: intro.week_title, objective: intro.objective, summary: main.text ?? main.instructions?.[0] ?? main.prompt ?? "" };
+}
+function recomputeJourney() {
+  const J = G["/programmes/current/journey"];
+  if (!J) return;
+  let done = 0, total = 0, next: any = null;
+  for (const w of J.weeks) {
+    for (const s of w.sessions) {
+      total++; delete s.next;
+      if (s.status === "done") done++;
+      else if (!next && (s.status === "available" || s.status === "in_progress")) { next = s; s.next = true; }
+    }
+    w.done = w.sessions.filter((s: any) => s.status === "done").length;
+  }
+  for (const w of J.weeks)
+    w.state = w.done === w.sessions.length ? "done" : next && w.week === next.week ? "current" : w.sessions.every((s: any) => s.status === "locked") ? "locked" : "upcoming";
+  Object.assign(J, { completed_sessions: done, total_sessions: total, remaining_sessions: total - done, percent: Math.round((100 * done) / total),
+    next_session: next ? { ...next, ...sessionInfo(next.week, next.day) } : null, current_week: next?.week ?? J.current_week });
+  const T = G["/today"]?.programme;
+  if (T && T.state !== "none") {
+    Object.assign(T, { state: J.status === "paused" ? "paused" : J.done_today ? "done_today" : next ? "next" : "week_done", week: J.current_week,
+      percent: J.percent, completed_sessions: done, session: next ? { week: next.week, day: next.day, title: next.title, type: next.type, minutes_label: next.minutes_label, status: next.status } : null });
+  }
+  for (const [, v] of Object.entries(F.after ?? {})) if ((v as any)["/today"]) (v as any)["/today"].programme = structuredClone(T);
+}
+
 // ---------- request handler ----------
 function handle(method: string, path: string, body: any): any {
   const [p, qs = ""] = path.split("?");
@@ -180,7 +233,11 @@ function handle(method: string, path: string, body: any): any {
   if (!user) throw new HttpError(401, "Please sign in.");
 
   if (p === "/auth/me") return user;
-  if (p === "/users/onboarding") { user = { ...user, display_name: body.display_name, onboarding_completed: true }; G["/users/me"] = { ...G["/users/me"], ...body, ...user }; return G["/users/me"]; }
+  if (p === "/users/onboarding") {
+    user = { ...user, display_name: body.display_name, onboarding_completed: true }; G["/users/me"] = { ...G["/users/me"], ...body, ...user };
+    startFresh(body.display_name);
+    return G["/users/me"];
+  }
   if (p === "/users/me" && method === "PATCH") { G["/users/me"] = { ...G["/users/me"], ...body }; user = { ...user, ...body }; return G["/users/me"]; }
   if (p === "/users/consents") { Object.assign(G["/users/me"].consents, body.consents ?? body); return G["/users/me"].consents; }
   if (p === "/users/me/export") return { note: "In the real app this downloads all your data as JSON.", profile: G["/users/me"] };
@@ -194,7 +251,23 @@ function handle(method: string, path: string, body: any): any {
     return { entry: e, safety: detect(body.note) };
   }
   // journal
-  if (p === "/journal" && method === "GET") return q.get("tag") ? G["/journal"].filter((e: any) => e.tags?.includes(q.get("tag"))) : G["/journal"];
+  if (p === "/journal" && method === "GET") {
+    const needle = (q.get("q") || "").toLowerCase();
+    return G["/journal"].filter((e: any) => (!q.get("tag") || e.tags?.includes(q.get("tag"))) && (!q.get("kind") || (e.kind || "free") === q.get("kind"))
+      && (q.get("favourite") !== "true" || e.favourite) && (!q.get("day") || e.created_at.slice(0, 10) === q.get("day"))
+      && (!needle || `${e.title ?? ""} ${e.body} ${e.prompt ?? ""}`.toLowerCase().includes(needle)));
+  }
+  if (p === "/journal/calendar") {
+    const days: Record<string, number> = {};
+    for (const e of G["/journal"]) { const d = e.created_at.slice(0, 10); if (d.startsWith(q.get("month") || "")) days[d] = (days[d] || 0) + 1; }
+    return { month: q.get("month"), days };
+  }
+  mm = m(/^\/journal\/([^/]+)\/favourite$/);
+  if (mm) {
+    for (const e of G["/journal"]) if (e.id === mm[1]) e.favourite = body.favourite;
+    if (G[`/journal/${mm[1]}`]) G[`/journal/${mm[1]}`].favourite = body.favourite;
+    return { ok: true, favourite: body.favourite };
+  }
   if (p === "/journal" && method === "POST") {
     const e = { id: uid(), created_at: now(), updated_at: now(), tags: [], ...body };
     G["/journal"].unshift(e); G[`/journal/${e.id}`] = e;
@@ -272,8 +345,50 @@ function handle(method: string, path: string, body: any): any {
     recomputeToday();
     return { ok: true, safety: detect(body.reflection) };
   }
-  if (m(/^\/programmes\/[^/]+\/adjust$/)) { Object.assign(G["/programmes/current"], body); return G["/programmes/current"]; }
-  if (p === "/programmes" && method === "POST") throw new HttpError(409, "You already have an active programme. Pause or finish it first.");
+  if (m(/^\/programmes\/[^/]+\/adjust$/)) {
+    if (body.action === "stop") throw new HttpError(400, "Stopping is turned off in the preview.");
+    const st = body.action === "pause" ? "paused" : body.action === "resume" ? "active" : null;
+    if (st) { G["/programmes/current"].status = st; G["/programmes/current/journey"].status = st; recomputeJourney(); }
+    if (body.intensity) throw new HttpError(400, "Changing how often is turned off in the preview.");
+    return G["/programmes/current"];
+  }
+  if (p === "/programmes" && method === "POST") {
+    if (G["/programmes/current/journey"]) throw new HttpError(409, "You already have a programme in progress. Stop or complete it first.");
+    if (body.focus !== SAVED_JOURNEY?.focus) throw new HttpError(409, "In the preview, only “Self-esteem and self-worth” has sample sessions. In the app, every programme can be started.");
+    G["/programmes/current/journey"] = SAVED_JOURNEY; G["/programmes/current"] = SAVED_CURRENT;
+    G["/today"].programme = { state: "next", programme_id: SAVED_JOURNEY.id, title: SAVED_JOURNEY.title, length_weeks: SAVED_JOURNEY.length_weeks };
+    recomputeJourney();
+    return SAVED_CURRENT;
+  }
+  if (p === "/thoughts/another") { anotherIdx = (anotherIdx + 1) % (F.another?.length || 1); return F.another[anotherIdx]; }
+
+  // ---- Program: sessions (one step per screen), saved progress, completion ----
+  mm = m(/^\/programmes\/([^/]+)\/sessions\/(\d+)\/(\d+)(\/progress|\/complete)?$/);
+  if (mm) {
+    const key = `/programmes/${mm[1]}/sessions/${mm[2]}/${mm[3]}`;
+    const S = G[key];
+    if (!S) throw new HttpError(404, "Session not found");
+    const J = G["/programmes/current/journey"];
+    const sess = J.weeks[+mm[2] - 1]?.sessions.find((x: any) => x.day === +mm![3]);
+    if (!mm[4]) return S;
+    if (S.locked) throw new HttpError(409, "This week hasn't started yet. Take it one step at a time.");
+    if (J.status === "paused") throw new HttpError(409, "This programme is paused. Resume it from the Program tab to continue.");
+    if (mm[4] === "/progress") {
+      S.progress = { step: body.step, answers: body.answers ?? {}, status: S.completed ? "completed" : "in_progress" };
+      if (sess && sess.status !== "done" && body.step > 0) sess.status = "in_progress";
+      recomputeJourney();
+      return { ok: true, step: body.step };
+    }
+    S.completed = true;
+    S.progress = { step: 0, answers: body.answers ?? {}, status: "completed" };
+    if (sess) sess.status = "done";
+    const cur = G["/programmes/current"];
+    cur?.weeks[+mm[2] - 1]?.days[+mm[3] - 1]?.activities.forEach((a: any) => (a.completed = true));
+    J.done_today = true;
+    recomputeJourney();
+    const text = Object.values(body.answers ?? {}).filter((v) => typeof v === "string").join(" ");
+    return { ok: true, programme_completed: false, journey: structuredClone(J), safety: detect(text) };
+  }
   if (p === "/programmes/goals/all" && method === "POST") {
     const g = { id: uid(), title: body.title, target_date: body.target_date ?? null, status: "active", completed_at: null };
     G[p].unshift(g); return g;

@@ -66,6 +66,17 @@ Items marked **[confirm]** are guesses or hypotheses for Aser to confirm.
 
 ---
 
+## 10 December 2026: EUNOIA 2.4, Program tab and simpler experience
+
+- Five tabs: Home, Program, Companion, Journal, Progress. Everything else stays under More.
+- Home: check-in, then the programme card as the main action (real next session, or "Let's find a starting point", or "You've completed today's session"), then the thought (save, share, another), one optional activity, and small links for Wrapped, letters and Soundtrack.
+- Program: overview with % and sessions left, "Your next session", weekly journey with done, current, upcoming and later states, revisit finished sessions, and a library that explains who each programme is for, what to expect and what kind of support it is.
+- Sessions: one programme day is one session, played one step per screen (`/programmes/session`). Progress is saved on every step (`programme_session_progress`), so people can exit and resume. Questions are optional. Finishing marks the day's activities complete.
+- Journal: favourites and a calendar view. Companion: starters, previous conversations, privacy and emergency links on the first screen. Progress: programme, check-in history (emoji, never colour alone), milestones; detailed charts behind "more detail".
+- Onboarding: welcome, five places, about you, goals, privacy, then an optional starting programme and first check-in.
+
+---
+
 ## Mobile apps and the App Store
 
 Aser wants Elevate on the App Store and Google Play. This section records how the build is prepared for that, and the

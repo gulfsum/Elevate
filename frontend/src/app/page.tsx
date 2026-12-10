@@ -35,7 +35,7 @@ export default function Landing() {
         <section className="mx-auto max-w-6xl px-5 pb-20 pt-16 sm:px-8 sm:pt-28">
           <p className="fade-in mb-6 text-xs font-medium uppercase tracking-[0.2em] text-sage">EUNOIA · Elevate Project</p>
           <h1 className="fade-in max-w-4xl text-5xl leading-[1.05] text-ink sm:text-7xl">Take today<br /><span className="text-sage">one step at a time.</span></h1>
-          <p className="fade-in mt-8 max-w-xl text-lg leading-relaxed text-ink-soft">EUNOIA is a calm, private companion for everyday wellbeing: a one-tap check-in, a thought for the day, small ideas for real life, music that fits your mood, and someone to talk to when you need it.</p>
+          <p className="fade-in mt-8 max-w-xl text-lg leading-relaxed text-ink-soft">EUNOIA helps you understand yourself, build healthier habits and make space for your wellbeing, one step at a time: a gentle programme of short sessions, a one-tap daily check-in, a private journal, and someone to talk to when you need it.</p>
           <div className="fade-in mt-10 flex flex-wrap gap-3">
             <ButtonLink href={user ? "/dashboard" : "/register"} size="lg">Begin privately</ButtonLink>
             <ButtonLink href="#how" variant="secondary" size="lg">How it works</ButtonLink>

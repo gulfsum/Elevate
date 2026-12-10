@@ -20,8 +20,8 @@ function TrackRow({ t, onSave, onReplace, n }: { t: any; onSave: (t: any) => voi
         <p className="truncate text-[15px] text-ink">{t.title}{t.explicit && <span className="ml-1.5 rounded bg-beige px-1 text-[10px] text-muted">E</span>}</p>
         <p className="truncate text-[13px] text-muted">{t.artist} · {t.genre}</p>
       </a>
-      <button onClick={() => onSave(t)} aria-pressed={t.saved} aria-label={t.saved ? `Remove ${t.title} from favourites` : `Save ${t.title}`} className="rounded-full p-2 hover:bg-beige">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill={t.saved ? "#a3cbac" : "none"} stroke="#a3cbac" strokeWidth="1.7"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
+      <button onClick={() => onSave(t)} aria-pressed={t.saved} aria-label={t.saved ? `Remove ${t.title} from favourites` : `Save ${t.title}`} className="grid h-11 w-11 place-items-center rounded-full text-sage hover:bg-beige">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill={t.saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
       </button>
       {onReplace && <button onClick={() => onReplace(t)} aria-label={`Replace ${t.title}`} className="rounded-full p-2 text-muted hover:bg-beige">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 7h13l-3-3M20 17H7l3 3" /></svg>
@@ -63,7 +63,7 @@ function Inner() {
         <span className="mt-2 shrink-0 rounded-full bg-sage-soft px-3 py-1 text-[12px] text-sage">Your soundtrack</span>
       </header>
 
-      <DarkCard className="rise-2 bg-[#22382c]">
+      <DarkCard className="rise-2 bg-reflection">
         <div className="relative grid aspect-[16/10] grid-cols-3 grid-rows-2 gap-1.5 overflow-hidden rounded-2xl">
           {today.tracks.slice(0, 5).map((t: any, i: number) => <ArtTile key={t.key} seed={t.key} artwork={t.artwork_url} className={cx("h-full w-full rounded-lg", i === 0 && "col-span-2 row-span-2")} />)}
           {today.mood_label && <span className="absolute bottom-3 left-3 rounded-full bg-black/40 px-3 py-1 text-[12px] text-white backdrop-blur">{today.mood_label}</span>}
@@ -155,7 +155,7 @@ function Setup({ initial, first, onDone }: { initial: any; first: boolean; onDon
   return (
     <div className="flex flex-col gap-6 pb-8">
       <header className="pt-2">
-        <p className="text-[12px] uppercase tracking-[0.14em] text-sage">Your soundtrack</p>
+        <p className="text-[13px] font-medium text-muted">Your soundtrack</p>
         <h1 className="mt-1 text-[32px] leading-tight">Every feeling has a soundtrack.</h1>
         <p className="mt-1 text-muted">A few optional questions so the music feels like yours. Skip anything.</p>
       </header>

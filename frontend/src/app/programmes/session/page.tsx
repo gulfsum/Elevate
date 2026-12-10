@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { SafetyPanel } from "@/components/SafetyPanel";
 import { FEELINGS } from "@/components/today";
-import { Loading, Notice, Textarea, cx } from "@/components/ui";
+import { Loading, Notice, ProgressBar, Textarea, cx } from "@/components/ui";
 import { ApiError, post, put } from "@/lib/api";
 import { useRequireAuth } from "@/lib/auth";
 import { useApi } from "@/lib/useApi";
@@ -28,12 +28,13 @@ function Shell({ children, onExit, step, total }: { children: React.ReactNode; o
   return (
     <div className="flex min-h-dvh flex-col bg-ivory">
       <header className="sticky top-0 z-10 flex items-center gap-4 bg-ivory/95 px-5 pb-3 pt-[max(env(safe-area-inset-top),14px)] backdrop-blur">
-        <button onClick={onExit} className="flex min-h-11 items-center gap-1.5 rounded-full pr-2 text-[15px] text-ink-soft" aria-label="Save and exit">
-          <span aria-hidden="true" className="text-lg">✕</span> Save &amp; exit
+        <button onClick={onExit} className="flex min-h-11 items-center gap-1.5 rounded-full pr-2 text-[15px] text-ink-soft">
+          <span aria-hidden="true" className="text-lg">✕</span> {total ? <>Save &amp; exit</> : "Close"}
         </button>
         {total ? (
           <div className="flex flex-1 items-center gap-1" role="progressbar" aria-label="Session progress" aria-valuenow={(step ?? 0) + 1} aria-valuemin={1} aria-valuemax={total}>
-            {Array.from({ length: total }, (_, i) => <span key={i} className={cx("h-1 flex-1 rounded-full transition-colors", i <= (step ?? 0) ? "bg-sage" : "bg-beige")} />)}
+            {Array.from({ length: total }, (_, i) => <span key={i} className={cx("h-1.5 flex-1 rounded-full transition-colors", i <= (step ?? 0) ? "bg-primary" : "bg-beige")} />)}
+            <span className="ml-2 shrink-0 text-[13px] tabular-nums text-muted">Step {(step ?? 0) + 1} of {total}</span>
           </div>
         ) : <span className="flex-1" />}
       </header>
@@ -97,7 +98,7 @@ function Player({ path }: { path: string }) {
   const total = steps.length - 1;   // the completion screen isn't counted
 
   const Primary = ({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) => (
-    <button onClick={onClick} disabled={disabled || busy} className="flex min-h-12 w-full items-center justify-center rounded-full bg-cream px-5 text-[16px] font-medium text-forest disabled:opacity-50">{children}</button>
+    <button onClick={onClick} disabled={disabled || busy} className="flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-5 text-[16px] font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-50">{children}</button>
   );
   const Footer = ({ primary, skip }: { primary: React.ReactNode; skip?: boolean }) => (
     <div className="mt-auto flex flex-col gap-2 pt-8">
@@ -117,16 +118,16 @@ function Player({ path }: { path: string }) {
         {readOnly && step === 0 && <div className="mb-4"><Notice tone="amber">{d.paused ? "Your programme is paused, so this session can be read but not saved. Resume it from the Program tab." : "This session opens later in your programme. You can read it now."}</Notice></div>}
 
         {cur.type === "intro" && (<>
-          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Week {cur.week} of {cur.length_weeks} · {cur.week_title}</p>
+          <p className="text-[14px] font-medium text-sage">Week {cur.week} of {cur.length_weeks} · {cur.week_title}</p>
           <h1 className="mt-3 text-[32px] leading-tight">{cur.title}</h1>
           <p className="mt-4 text-[17px] leading-relaxed text-ink-soft"><span className="text-muted">What this session is about: </span>{cur.objective}</p>
           <p className="mt-3 text-[14px] text-muted">{cur.minutes_label} · {cur.kind} · {total - 1} short steps</p>
-          <p className="mt-6 rounded-2xl bg-paper px-4 py-3 text-[14px] leading-relaxed text-ink-soft">{cur.note}</p>
+          <p className="mt-6 rounded-2xl bg-reflection px-4 py-3 text-[14px] leading-relaxed text-ink-soft">{cur.note}</p>
           <Footer primary={<Primary onClick={next}>{d.progress.step > 0 && !d.completed ? "Continue" : "Begin"}</Primary>} />
         </>)}
 
         {cur.type === "learn" && (<>
-          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Learn</p>
+          <p className="text-[14px] font-medium text-sage">Learn</p>
           <h1 className="mt-3 text-[30px] leading-tight">{cur.title}</h1>
           <p className="mt-5 text-[19px] leading-relaxed text-ink">{cur.text}</p>
           {cur.article && <Link href={`/library/article?slug=${cur.article}`} className="mt-4 text-[14px] text-sage">Read more in the library →</Link>}
@@ -134,18 +135,18 @@ function Player({ path }: { path: string }) {
         </>)}
 
         {cur.type === "practice" && (<>
-          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Practice · about {cur.minutes} minutes</p>
+          <p className="text-[14px] font-medium text-sage">Practice · about {cur.minutes} minutes</p>
           <h1 className="mt-3 text-[30px] leading-tight">{cur.title}</h1>
           <ol className="mt-5 flex flex-col gap-3">
             {cur.instructions.map((t: string, i: number) => (
-              <li key={i} className="flex gap-3 text-[17px] leading-relaxed text-ink"><span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-beige text-[13px] text-ink-soft">{i + 1}</span>{t}</li>))}
+              <li key={i} className="flex gap-3 text-[17px] leading-relaxed text-ink"><span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-programme text-[13px] text-ink">{i + 1}</span>{t}</li>))}
           </ol>
           <p className="mt-5 text-[14px] text-muted">Try it now if you can. If it doesn&apos;t fit today, that&apos;s okay.</p>
           <Footer primary={<Primary onClick={next}>I&apos;ve tried this</Primary>} skip />
         </>)}
 
         {cur.type === "question" && (<>
-          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">{cur.title ?? "Reflect"} · optional</p>
+          <p className="text-[14px] font-medium text-sage">{cur.title ?? "Reflect"} · optional</p>
           <h1 className="mt-3 font-display text-[28px] leading-snug">{cur.prompt}</h1>
           <label htmlFor="ans" className="sr-only">Your answer</label>
           <Textarea id="ans" className="mt-5 min-h-40 text-[16px]" maxLength={5000} value={answers[`q${cur.activity_index}`] ?? ""}
@@ -154,7 +155,7 @@ function Player({ path }: { path: string }) {
         </>)}
 
         {cur.type === "checkin" && (<>
-          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Optional check-in</p>
+          <p className="text-[14px] font-medium text-sage">Optional check-in</p>
           <h1 className="mt-3 text-[28px] leading-tight">How are things changing?</h1>
           <p className="mt-4 text-[17px] leading-relaxed text-ink-soft">{cur.text}</p>
           <Link href="/assessments" className="mt-4 text-[15px] text-sage">Open check-ups →</Link>
@@ -162,12 +163,12 @@ function Player({ path }: { path: string }) {
         </>)}
 
         {cur.type === "reflection" && (<>
-          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Before you finish · optional</p>
+          <p className="text-[14px] font-medium text-sage">Before you finish · optional</p>
           <h1 className="mt-3 font-display text-[28px] leading-snug">{cur.prompt}</h1>
           <div className="mt-6 grid grid-cols-5 gap-1" role="radiogroup" aria-label={cur.prompt}>
             {FEELINGS.map((f) => (
               <button key={f.key} role="radio" aria-checked={answers.feel === FEEL_SCORE[f.key]} onClick={() => setA("feel", FEEL_SCORE[f.key])}
-                className={cx("flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl transition", answers.feel === FEEL_SCORE[f.key] ? "bg-beige ring-1 ring-sage" : "bg-paper")}>
+                className={cx("flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border-2 transition", answers.feel === FEEL_SCORE[f.key] ? "border-primary bg-selected" : "border-transparent bg-surface")}>
                 <span className="text-[28px] leading-none" aria-hidden="true">{f.emoji}</span><span className="text-[13px] text-ink-soft">{f.label}</span>
               </button>))}
           </div>
@@ -176,14 +177,14 @@ function Player({ path }: { path: string }) {
 
         {cur.type === "complete" && (<>
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <span className="rise grid h-20 w-20 place-items-center rounded-full bg-sage-soft text-[34px] text-sage" aria-hidden="true">✓</span>
-            <h1 className="rise-2 mt-6 text-[32px] leading-tight">Session complete.</h1>
+            <span className="rise grid h-20 w-20 place-items-center rounded-full bg-programme text-[34px] text-sage" aria-hidden="true">✓</span>
+            <h1 className="rise-2 mt-6 text-[30px] leading-tight">{done?.programme_completed ? "You finished your programme." : "You made time for yourself today."}</h1>
             <p className="rise-3 mt-3 max-w-sm text-[17px] leading-relaxed text-ink-soft">
-              {done?.programme_completed ? "That was the last session. You’ve finished the whole programme. That took real care." : "You made time for yourself today. That counts."}
+              {done?.programme_completed ? "That was the last session. That took real care." : "Session complete. That counts, however it went."}
             </p>
             {done?.journey && (
               <div className="rise-3 mt-6 w-full max-w-sm rounded-2xl bg-paper p-4 text-left">
-                <div className="h-1.5 overflow-hidden rounded-full bg-beige"><div className="h-full rounded-full bg-sage" style={{ width: `${done.journey.percent}%` }} /></div>
+                <ProgressBar value={done.journey.completed_sessions} max={done.journey.total_sessions} label="Programme completed" />
                 <p className="mt-2 text-[13px] text-muted">{done.journey.completed_sessions} of {done.journey.total_sessions} sessions · {done.journey.percent}% of your programme</p>
                 {done.journey.next_session && <p className="mt-2 text-[14px] text-ink-soft"><span className="text-muted">Next time: </span>{done.journey.next_session.title}</p>}
               </div>
@@ -192,7 +193,7 @@ function Player({ path }: { path: string }) {
           </div>
           <div className="mt-8 flex flex-col gap-2">
             <Primary onClick={() => router.push("/dashboard")}>Back to Home</Primary>
-            <button onClick={() => router.push("/programmes")} className="min-h-11 text-[15px] text-muted">See your journey</button>
+            <button onClick={() => router.push("/programmes")} className="min-h-11 text-[15px] font-medium text-sage">View your programme</button>
           </div>
         </>)}
       </div>

@@ -130,3 +130,47 @@ Google Play has comparable rules: Play Billing for digital subscriptions (with r
 a Health apps declaration, a Data safety form, and an account-deletion requirement, including a web deletion link.
 
 Sources: [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
+
+## EUNOIA 3.0: cognitive simplification and the calm colour system (Dec 10)
+
+### Audit: the 20 problems we fixed (most important first)
+1. Everything was dark forest green; heavy and low-energy. Light is now the default, dark is optional.
+2. Home had 7 blocks and was 2.3 screens long; the check-in, programme, thought, activity, comfort card and extras all competed.
+3. Home's programme card repeated itself ("Your programme", "Today's next step", "Today's session").
+4. Program opened with a big heading and an overview card, then a second "next session" card repeating week and progress.
+5. Every programme week was listed; there was no compact summary of earlier weeks.
+6. The programme library had no search or categories.
+7. Companion led with a long heading and four large starter buttons; the message field sat below them.
+8. Previous conversations were a full list on the Companion screen.
+9. Journal showed 13 tap targets before the first entry (prompt card with 3 actions, 3 tabs, search, 4 filters).
+10. The journal editor put six prompts and ten tags above and below the writing area.
+11. Progress looked like a dashboard: three stat tiles, a grid, bars and milestones at once.
+12. The red "Get help now" pill on every screen read as an alarm.
+13. The More menu was one flat list of 11 items.
+14. Secondary screens (Wrapped, Letters, Library, Comfort List) had no clear way back and lit no tab.
+15. The greeting was 36px and wrapped to two lines.
+16. Uppercase tracked labels on almost every card added noise and are harder to read.
+17. The check-in asked again even after you'd checked in, and always offered the tag follow-up.
+18. 117 hard-coded colours; charts and the thought card only worked on dark backgrounds.
+19. Two different "primary" button styles (cream pills and dark buttons).
+20. Onboarding was 7 steps, asked for your name again, and asked privacy choices before you had seen any feature.
+
+### What changed
+- Design tokens in `globals.css` (`--color-background`, `--color-surface`, `--color-primary`, `--color-text-primary`, … plus programme, reflection and editorial surfaces). Older token names point at them, so every screen follows. Dark mode overrides the same names under `html[data-theme="dark"]`. Appearance (Light / Dark / Match my device) lives in Settings and More; light is the default; stored per device.
+- Sage-teal #789B91 measures 2.6:1 on ivory, so it's used for brand accents only; text, links and buttons use a deeper sage-teal (#46675E, 5.4:1). `tests/contrast.test.ts` checks 70 token pairings in both themes.
+- Component kit in `ui.tsx`: one primary/secondary/quiet button style, Card tones, PageHeader, SectionHeading, Disclosure, Sheet (bottom sheet), ProgressBar, EmptyState, ErrorState, quiet Loading.
+- Home: compact greeting, check-in (folds to one line once done), one programme next-step card with one button, one idea (Try this / Save for later / Another idea), the daily thought (save, share), and up to three "For you" links only when relevant. Saved ideas now appear in My Comfort List (they were saved but never shown).
+- Program: one card with programme, progress and today's session; this week's sessions; a one-line summary of finished weeks; "See all weeks" and settings folded away; library separate, searchable and grouped.
+- Companion: "What's on your mind?", the message field first, starters as small chips, past chats in a sheet, AI consent asked in context the first time.
+- Journal: one "Write an entry" button, one optional prompt, Recent / Calendar / Saved, search behind a button; the editor puts writing first with prompts and tags folded away.
+- Progress: programme, check-ins, milestones, monthly letters, Wrapped; numbers and charts under "More detail".
+- Onboarding: 4 short screens then Home. Only age range and the "not an emergency service" acknowledgement are required. Name comes from sign-up. Country is guessed from the time zone and editable in Settings.
+- Secondary screens light their parent tab and show a back link. Animations shortened; reduced motion respected everywhere.
+
+### Tests run
+- Usability journeys A–H (`frontend/demo/usability/journeys.cjs`), light and dark, phone size: 38 of 38 checks pass. axe-core WCAG 2.2 AA: 0 violations on 18 screen scans. Automated, not participant results.
+- vitest 87 passed (contrast, check-in, appearance, sheet, programme card). pytest 204 passed. `tsc` clean, `next build` OK.
+
+### Not done / open
+- No real participants yet, so the 90% targets in the brief are unmeasured. A 5-person moderated test is the next step.
+- Theme choice is stored on the device, not the account.

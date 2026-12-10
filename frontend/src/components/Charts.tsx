@@ -2,9 +2,10 @@
 import { useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const SERIES = "#a3cbac"; // single-series charts: validated >=3:1 on ivory; identity never depends on colour alone
-const GRID = "#2f453a";
-const AXIS = "#a7b3aa";
+// Theme tokens, so charts follow light and dark mode. Single series: identity never depends on colour alone.
+const SERIES = "var(--color-primary)";
+const GRID = "var(--color-border)";
+const AXIS = "var(--color-text-muted)";
 
 export interface Point { label: string; value: number | null }
 
@@ -19,10 +20,10 @@ export function TrendChart({ title, points, domain, unit, caption, reference, he
   const [table, setTable] = useState(false);
   const has = points.some((p) => p.value !== null);
   return (
-    <figure className="rounded-[1.25rem] border border-line bg-paper p-4">
+    <figure className="rounded-[1.25rem] bg-surface p-4">
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <figcaption className="text-sm font-medium text-ink">{title}</figcaption>
-        <button className="text-xs text-muted underline-offset-4 hover:underline" onClick={() => setTable(!table)} aria-pressed={table}>
+        <button className="min-h-10 px-1 text-[13px] text-sage underline-offset-4 hover:underline" onClick={() => setTable(!table)} aria-pressed={table}>
           {table ? "Show chart" : "Show table"}
         </button>
       </div>
@@ -43,8 +44,8 @@ export function TrendChart({ title, points, domain, unit, caption, reference, he
               {reference && <ReferenceLine y={reference.y} stroke={AXIS} strokeDasharray="3 4" label={{ value: reference.label, fill: AXIS, fontSize: 10, position: "insideTopRight" }} />}
               <Tooltip cursor={{ stroke: AXIS, strokeDasharray: "2 3" }} labelFormatter={(l) => fmtDate(String(l))}
                 formatter={(v) => [`${v}${unit ? ` ${unit}` : ""}`, title]}
-                contentStyle={{ borderRadius: 12, border: "1px solid #e3ddd2", fontSize: 12, color: "#1f2322" }} />
-              <Line type="monotone" dataKey="value" stroke={SERIES} strokeWidth={2} dot={{ r: 4, fill: SERIES, stroke: "#fff", strokeWidth: 2 }}
+                contentStyle={{ borderRadius: 12, border: "1px solid var(--color-border)", fontSize: 13, color: "var(--color-text-primary)", background: "var(--color-surface)" }} />
+              <Line type="monotone" dataKey="value" stroke={SERIES} strokeWidth={2} dot={{ r: 4, fill: SERIES, stroke: "var(--color-surface)", strokeWidth: 2 }}
                 activeDot={{ r: 6 }} connectNulls isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>

@@ -41,11 +41,11 @@ export default function Register() {
           <Input id="password" type="password" autoComplete="new-password" required minLength={10} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </Field>
         <label className="flex gap-3 text-sm text-ink-soft">
-          <input type="checkbox" className="mt-1 accent-[#a3cbac]" checked={terms} onChange={(e) => setTerms(e.target.checked)} required />
+          <input type="checkbox" className="mt-1" checked={terms} onChange={(e) => setTerms(e.target.checked)} required />
           <span>I agree to the <Link href="/legal/terms" className="underline">Terms</Link> and <Link href="/legal/privacy" className="underline">Privacy Policy</Link>, and I am 18 or older.</span>
         </label>
         <label className="flex gap-3 text-sm text-ink-soft">
-          <input type="checkbox" className="mt-1 accent-[#a3cbac]" checked={sensitive} onChange={(e) => setSensitive(e.target.checked)} required />
+          <input type="checkbox" className="mt-1" checked={sensitive} onChange={(e) => setSensitive(e.target.checked)} required />
           <span>I consent to EUNOIA storing wellbeing information I choose to share (such as check-ins and questionnaire answers) to provide the service. It is encrypted and never sold.</span>
         </label>
         <ErrorText error={error} />

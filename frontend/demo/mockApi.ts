@@ -184,6 +184,14 @@ function startFresh(name: string) {
     t.name = name; t.programme = { state: "none" }; t.letter = null; t.wrapped = null;
   }
   if (G["/today"]) G["/today"].checkin = null;
+  // A new person sees an empty, private space: none of the sample person's history.
+  G["/companion/conversations"] = []; G["/mood"] = []; G["/activities/completed"] = []; G["/activities/saved"] = [];
+  for (const k of Object.keys(G)) {
+    if (k === "/journal" || k.startsWith("/journal?")) G[k] = [];
+    if (k.startsWith("/journal/calendar")) G[k] = { ...G[k], days: {} };
+  }
+  if (G["/letters"]) G["/letters"] = { ...G["/letters"], archive: [] };
+  if (G["/wrapped"]) G["/wrapped"] = { ...G["/wrapped"], archive: [] };
 }
 function sessionInfo(week: number, day: number) {
   const J = G["/programmes/current/journey"];
@@ -236,10 +244,16 @@ function handle(method: string, path: string, body: any): any {
   if (p === "/users/onboarding") {
     user = { ...user, display_name: body.display_name, onboarding_completed: true }; G["/users/me"] = { ...G["/users/me"], ...body, ...user };
     startFresh(body.display_name);
+    G["/users/me"].consents = { ...G["/users/me"].consents, ai_processing: !!body.consent_ai_processing, research_and_model_training: false, email_reminders: false };
+    if (G["/companion/status"]) G["/companion/status"].ai_consent = !!body.consent_ai_processing;
     return G["/users/me"];
   }
   if (p === "/users/me" && method === "PATCH") { G["/users/me"] = { ...G["/users/me"], ...body }; user = { ...user, ...body }; return G["/users/me"]; }
-  if (p === "/users/consents") { Object.assign(G["/users/me"].consents, body.consents ?? body); return G["/users/me"].consents; }
+  if (p === "/users/consents") {
+    if (body.consent_type) G["/users/me"].consents[body.consent_type] = !!body.granted; else Object.assign(G["/users/me"].consents, body.consents ?? body);
+    if (body.consent_type === "ai_processing" && G["/companion/status"]) G["/companion/status"].ai_consent = !!body.granted;
+    return G["/users/me"].consents;
+  }
   if (p === "/users/me/export") return { note: "In the real app this downloads all your data as JSON.", profile: G["/users/me"] };
   if (p === "/users/me/delete" || p === "/auth/change-password") throw new HttpError(400, "This is turned off in the preview.");
   if (p.startsWith("/subscriptions/") && method === "POST") throw new HttpError(400, "Payments are turned off in the preview. In the real app this opens Stripe checkout (in-app purchase on iPhone).");
@@ -414,7 +428,18 @@ function handle(method: string, path: string, body: any): any {
     if (!fav) G["/thoughts/favourites"] = G["/thoughts/favourites"].filter((x: any) => x.id !== mm![1]);
     return { ok: true };
   }
-  if (m(/^\/activities\/[^/]+\/feedback$/)) return { ok: true };
+  mm = m(/^\/activities\/([^/]+)\/feedback$/);
+  if (mm) {
+    const key = mm[1];
+    const list = (G["/activities/saved"] ??= []);
+    if (body.action === "saved" && !list.some((a: any) => a.key === key)) {
+      let found: any = null;
+      walk(G, (x) => { if (!found && x && x.key === key && "title" in x && "category" in x) found = x; });
+      if (found) list.unshift(structuredClone(found));
+    }
+    if (body.action === "unsaved") G["/activities/saved"] = list.filter((a: any) => a.key !== key);
+    return { ok: true };
+  }
   if (p === "/users/me/preferences" && method === "PUT") {
     const cur = G[p] || {};
     for (const [k, v] of Object.entries(body)) cur[k] = v && typeof v === "object" && !Array.isArray(v) ? { ...cur[k], ...v } : v;

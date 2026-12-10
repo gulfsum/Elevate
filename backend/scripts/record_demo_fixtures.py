@@ -33,7 +33,7 @@ PATHS = [
     "/comfort", "/comfort/suggestion", "/letters", "/wrapped", "/twin", "/twin/discover", "/twin/saved", "/twin/requests",
     "/twin/connections", "/twin/blocks",
     # EUNOIA 2.4
-    "/programmes/current/journey", "/activities/completed", "/journal?favourite=true",
+    "/programmes/current/journey", "/activities/completed", "/activities/saved", "/journal?favourite=true",
 ]
 # Recorded again after a one-tap check-in, so the preview can show the "after" state.
 AFTER = ["/today", "/soundtrack", "/soundtrack/today", "/comfort/suggestion", "/activities/suggestion", "/mood/today"]

@@ -12,7 +12,7 @@ export default function Assessments() {
   const item = (c: any) => (
     <Card key={c.key} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-lg">{c.name}</h3>
+        <h3 className="font-sans text-lg">{c.name}</h3>
         {c.validated ? <Badge tone="sage">Validated screening</Badge> : <Badge>Reflective · not a test</Badge>}
         {c.reassessment_due && <Badge tone="amber">Ready to retake</Badge>}
       </div>

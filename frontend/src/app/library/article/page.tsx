@@ -26,13 +26,13 @@ function Article() {
   if (!a) return null;
   return (
     <article className="mx-auto max-w-2xl">
-      <p className="text-xs uppercase tracking-wider text-sage">{a.reading_minutes} min read</p>
+      <p className="text-[13px] font-medium text-muted">{a.reading_minutes} min read</p>
       <h1 className="mb-4 mt-1 text-4xl">{a.title}</h1>
       <p className="mb-8 text-lg text-ink-soft">{a.summary}</p>
       <Md text={a.body} />
       {a.intervention && (
         <Card className="mt-8">
-          <p className="mb-1 text-xs uppercase tracking-wider text-muted">Evidence note</p>
+          <p className="mb-1 text-[13px] font-medium text-muted">Evidence note</p>
           <p className="text-sm text-ink-soft">{a.intervention.evidence_summary} <strong>Limitations:</strong> {a.intervention.limitations}</p>
         </Card>
       )}

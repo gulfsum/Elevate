@@ -40,7 +40,7 @@ function Inner() {
   return (
     <div className="flex flex-col gap-4 pb-8">
       <header className="rise pt-2">
-        <div className="flex items-center justify-between"><p className="text-[12px] uppercase tracking-[0.14em] text-sage">EUNOIA Twin</p>
+        <div className="flex items-center justify-between"><p className="text-[13px] font-medium text-muted">EUNOIA Twin</p>
           {d.demo_label && <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[11px] text-sage">{d.demo_label}</span>}</div>
         <h1 className="mt-1 text-[32px] leading-tight">Meet your EUNOIA Twin.</h1>
         <p className="mt-1 text-muted">Someone in your city might share your vibe.</p>
@@ -207,7 +207,7 @@ function Setup({ d, onDone, onCancel }: { d: any; onDone: () => void; onCancel?:
   if (intro) return (
     <div className="flex flex-col gap-5 pb-8">
       <div className="rise overflow-hidden rounded-[1.6rem]"><div className="aspect-[16/9]"><Scene kind="lanterns" /></div></div>
-      <div className="rise-2"><p className="text-[12px] uppercase tracking-[0.14em] text-sage">EUNOIA Twin</p>
+      <div className="rise-2"><p className="text-[13px] font-medium text-muted">EUNOIA Twin</p>
         <h1 className="mt-1 text-[32px] leading-tight">Somewhere nearby, someone shares your vibe.</h1>
         <p className="mt-2 text-ink-soft">Ever wondered if someone nearby has the same taste in music, enjoys the same places or shares your interests?</p></div>
       <DarkCard className="rise-3"><p className="text-[15px] leading-relaxed">{d.explainer}</p>

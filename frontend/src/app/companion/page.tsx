@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { SafetyPanel } from "@/components/SafetyPanel";
-import { Button, ButtonLink, Card, ErrorText, Loading, Notice, Textarea, cx } from "@/components/ui";
+import { Button, ButtonLink, Card, ErrorText, Loading, PageHeader, Sheet, Textarea, cx } from "@/components/ui";
 import { ApiError, del, get, post } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import type { SafetyPayload } from "@/lib/types";
@@ -23,6 +23,7 @@ function CompanionInner() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [safety, setSafety] = useState<SafetyPayload | null>(null);
+  const [showPast, setShowPast] = useState(false);
   const [refs, setRefs] = useState<{ slug: string; title: string; type: string }[]>([]);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -31,7 +32,7 @@ function CompanionInner() {
     get(`/companion/conversations/${active}`).then((c) => setMsgs(c.messages)).catch(() => setMsgs([]));
     setSafety(null); setRefs([]);
   }, [active]);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, busy]);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "end" }); }, [msgs, busy]);
 
   async function newConversation() {
     const c = await post("/companion/conversations");
@@ -75,77 +76,92 @@ function CompanionInner() {
   const st = status.data;
   const noAllowance = st && st.monthly_allowance === 0;
 
-  const STARTERS = ["I’m not sure how I’m feeling.", "I’ve had a difficult day.", "I want to understand something about myself.", "I just need someone to listen."];
-  const composer = (
-    <form onSubmit={send} className="sticky bottom-20 mt-2 flex items-end gap-2 bg-ivory pt-2 lg:bottom-0">
-      <Textarea aria-label="Message" className="min-h-14" rows={2} maxLength={4000} value={text} placeholder="Write whatever is on your mind…"
-        disabled={noAllowance || !st?.ai_consent} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-      <Button type="submit" loading={busy} disabled={!text.trim()} className="min-h-12 bg-cream text-forest hover:bg-cream/90">Send</Button>
+  const STARTERS = ["I’ve had a difficult day.", "I’m not sure how I’m feeling.", "I want to understand myself better.", "I just want to talk."];
+  const canChat = !!st?.ai_consent && !noAllowance;
+  const composer = (sticky: boolean) => (
+    <form onSubmit={send} className={cx("flex items-end gap-2", sticky && "sticky bottom-[76px] bg-background pt-2 lg:bottom-0")}>
+      <label htmlFor="msg" className="sr-only">Your message</label>
+      <Textarea id="msg" className="min-h-[56px]" rows={sticky ? 2 : 3} maxLength={4000} value={text} placeholder="Write a message…"
+        disabled={!canChat} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
+      <Button type="submit" loading={busy} disabled={!text.trim() || !canChat} className="min-h-[56px]">Send</Button>
     </form>
   );
   const notices = (<>
-    {st?.is_mock && <p className="mb-3 inline-block rounded-full bg-amber-soft px-3 py-1 text-xs text-amber">Development mode: replies come from a mock, not a real AI model.</p>}
-    {!st?.ai_consent && <Notice tone="amber" title="AI processing is off">To chat with the companion, allow AI processing in <Link className="underline" href="/settings">Settings</Link>. Safety support works either way.</Notice>}
-    {noAllowance && <Card className="mb-4"><p className="mb-3 text-ink-soft">The companion is part of Premium and Elite. If you&apos;re struggling right now, support is free: <Link href="/help" className="underline">Get help now</Link>.</p><ButtonLink href="/billing" size="sm">See plans</ButtonLink></Card>}
+    {st?.is_mock && <p className="mb-1 inline-block self-start rounded-full bg-amber-soft px-3 py-1 text-[13px] text-amber">Preview: replies come from a stand-in, not a real AI.</p>}
+    {noAllowance && <Card tone="quiet"><p className="mb-3 text-[15px] text-ink-soft">The companion is part of Premium and Elite. If you&apos;re struggling right now, support is free: <Link href="/help" className="underline">Get help now</Link>.</p><ButtonLink href="/billing" size="sm" variant="secondary">See plans</ButtonLink></Card>}
   </>);
+  const consent = !st?.ai_consent && (
+    <Card tone="reflection">
+      <h2 className="font-sans text-[16px] font-semibold text-ink">Before your first conversation</h2>
+      <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">The companion is an AI. To reply, your messages are sent securely to our AI provider. They&apos;re encrypted, and never used to train AI models. You can turn this off any time in Settings.</p>
+      <Button className="mt-4" full loading={busy} onClick={async () => { setBusy(true); try { await post("/users/consents", { consent_type: "ai_processing", granted: true }); await status.reload(); } finally { setBusy(false); } }}>Turn on the companion</Button>
+    </Card>
+  );
+  const past = convs.data ?? [];
 
   if (!active)
     return (
-      <div className="flex min-h-[70dvh] flex-col gap-5">
-        <header className="rise pt-2">
-          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-sage">Companion</p>
-          <h1 className="mt-2 text-[34px] leading-tight">Talk about anything on your mind.</h1>
-          <p className="mt-2 text-[16px] text-ink-soft">I&apos;m here to listen and help you think things through, at your pace.</p>
-        </header>
+      <div className="flex flex-col gap-4 pb-4">
+        <PageHeader title="What’s on your mind?" subtitle="Talk it through, at your own pace." />
         {notices}
-        {!noAllowance && st?.ai_consent && (
-          <section aria-label="Ways to start">
-            <p className="mb-2 px-1 text-[13px] text-muted">Not sure where to begin? Try one of these:</p>
-            <div className="flex flex-col gap-2">
-              {STARTERS.map((x) => (
-                <button key={x} onClick={() => send(undefined, x)} disabled={busy}
-                  className="min-h-12 rounded-2xl bg-paper px-4 py-3 text-left text-[15px] text-ink transition-colors hover:bg-beige/70">{x}</button>))}
-            </div>
-          </section>
-        )}
+        {consent || (<>
+          {composer(false)}
+          {canChat && (
+            <section aria-labelledby="starters-h">
+              <h2 id="starters-h" className="mb-2 px-1 font-sans text-[14px] text-muted">Or start with</h2>
+              <div className="flex flex-wrap gap-2">
+                {STARTERS.map((x) => (
+                  <button key={x} onClick={() => send(undefined, x)} disabled={busy}
+                    className="min-h-11 rounded-full border border-border-strong/60 bg-surface px-4 text-left text-[15px] text-ink hover:bg-beige">{x}</button>))}
+              </div>
+            </section>
+          )}
+        </>)}
         <ErrorText error={error} />
-        {composer}
-        {(convs.data ?? []).length > 0 && (
-          <section aria-labelledby="prev-h">
-            <h2 id="prev-h" className="mb-2 px-1 text-[12px] font-medium uppercase tracking-[0.14em] text-muted">Previous conversations</h2>
-            <ul className="rounded-2xl bg-paper/70">
-              {(convs.data ?? []).slice(0, 6).map((c) => (
-                <li key={c.id} className="border-t border-line first:border-t-0">
-                  <button onClick={() => setActive(c.id)} className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left">
-                    <span className="truncate text-[15px] text-ink-soft">{c.title}</span><span aria-hidden="true" className="text-muted">›</span>
-                  </button>
-                </li>))}
-            </ul>
-          </section>
+        {past.length > 0 && (
+          <button onClick={() => setShowPast(true)} className="flex min-h-14 items-center justify-between gap-3 rounded-[1.25rem] bg-surface px-4 text-left hover:bg-beige">
+            <span className="flex items-center gap-3 text-[15px] text-ink">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true" className="text-sage"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 8v4l3 2" /></svg>
+              Past chats <span className="text-muted">({past.length})</span></span>
+            <span aria-hidden="true" className="text-muted">›</span>
+          </button>
         )}
         <p className="px-1 text-[13px] leading-relaxed text-muted">
-          Your conversations are private and encrypted. The companion is an AI, not a therapist, and it can&apos;t help in an emergency.
-          If you&apos;re in danger or thinking about harming yourself, <Link href="/help" className="text-alert underline">get help now</Link>.
+          Private and encrypted. The companion is an AI, not a therapist, and can&apos;t help in an emergency.
+          If you&apos;re in danger, <Link href="/help" className="font-medium text-alert underline">get help now</Link>.
         </p>
+        <Sheet open={showPast} onClose={() => setShowPast(false)} title="Past chats">
+          <ul className="overflow-hidden rounded-2xl bg-surface">
+            {past.map((c) => (
+              <li key={c.id} className="border-t border-line first:border-t-0">
+                <button onClick={() => { setShowPast(false); setActive(c.id); }} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-beige">
+                  <span className="min-w-0"><span className="block truncate text-[15px] text-ink">{c.title}</span>
+                    {c.updated_at && <span className="block text-[13px] text-muted">{new Date(c.updated_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>}</span>
+                  <span aria-hidden="true" className="text-muted">›</span>
+                </button>
+              </li>))}
+          </ul>
+        </Sheet>
       </div>
     );
 
   return (
     <div className="flex min-h-[70dvh] flex-col">
       <header className="mb-3 flex items-center justify-between">
-        <button onClick={() => { setActive(null); convs.reload(); }} className="min-h-11 text-[15px] text-muted">← Conversations</button>
-        <button onClick={newConversation} className="min-h-11 text-[15px] text-sage">New conversation</button>
+        <button onClick={() => { setActive(null); convs.reload(); }} className="inline-flex min-h-11 items-center gap-1 text-[15px] text-sage"><span aria-hidden="true">‹</span> Companion</button>
+        <button onClick={newConversation} className="min-h-11 px-1 text-[15px] font-medium text-sage">New chat</button>
       </header>
       {notices}
       <div className="flex-1 space-y-4 overflow-y-auto pb-4" aria-live="polite">
         {msgs.length === 0 && !busy && <p className="py-10 text-center font-display text-xl text-ink">What&apos;s on your mind?</p>}
+        {!st?.ai_consent && consent}
         {msgs.map((m) => (
           <div key={m.id} className={cx("flex", m.role === "user" ? "justify-end" : "justify-start")}>
             <div className={cx("max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-3 text-[15px] leading-relaxed",
-              m.role === "user" ? "bg-sage-soft text-ink" : m.role === "safety" ? "border border-alert/30 bg-alert-soft text-ink" : "bg-paper text-ink")}>
+              m.role === "user" ? "bg-programme text-ink" : m.role === "safety" ? "border border-alert/30 bg-alert-soft text-ink" : "bg-paper text-ink")}>
               {m.content}
               {m.role === "assistant" && m.id !== "tmp" && (
-                <div className="mt-2 flex gap-3 text-xs text-muted">
+                <div className="mt-1 flex gap-1 text-[13px] text-muted [&>button]:min-h-10 [&>button]:px-1">
                   <button onClick={() => feedback(m, true)} aria-pressed={m.feedback === 1} className={m.feedback === 1 ? "text-sage" : ""}>Helpful</button>
                   <button onClick={() => feedback(m, false)} aria-pressed={m.feedback === -1} className={m.feedback === -1 ? "text-alert" : ""}>Not helpful</button>
                 </div>
@@ -161,8 +177,8 @@ function CompanionInner() {
         <div ref={endRef} />
       </div>
       <ErrorText error={error} />
-      {composer}
-      <p className="mt-2 text-xs text-muted">An AI companion, not a therapist. <Link href="/help" className="underline">Get help now</Link> if you&apos;re in danger.{st && st.monthly_allowance > 0 ? ` · ${st.used_this_month} of ${st.monthly_allowance} messages this month` : ""}</p>
+      {composer(true)}
+      <p className="mt-2 text-[13px] text-muted">An AI companion, not a therapist. <Link href="/help" className="underline">Get help now</Link> if you&apos;re in danger.{st && st.monthly_allowance > 0 ? ` · ${st.used_this_month} of ${st.monthly_allowance} messages this month` : ""}</p>
     </div>
   );
 }

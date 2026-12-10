@@ -36,13 +36,13 @@ function Inner() {
   return (
     <div className="flex flex-col gap-5 pb-8">
       <header className="rise pt-2">
-        <p className="text-[12px] uppercase tracking-[0.14em] text-sage">EUNOIA Wrapped</p>
+        <p className="text-[13px] font-medium text-muted">EUNOIA Wrapped</p>
         <h1 className="mt-1 text-[34px] leading-tight">Another month of being you.</h1>
       </header>
       <button onClick={() => load(d.suggested_month, !has)} className="rise-2 overflow-hidden rounded-[1.6rem] bg-paper text-left">
         <div className="aspect-[16/10]"><Scene kind="dusk" /></div>
         <div className="p-5">
-          <p className="text-[12px] uppercase tracking-[0.16em] text-sage">{label}</p>
+          <p className="text-[13px] font-medium text-muted">{label}</p>
           <p className="mt-1 font-display text-[26px] leading-tight">Look at everything {label.split(" ")[0]} held for you.</p>
           <span className="mt-4 inline-flex h-11 items-center rounded-full bg-ink px-6 text-[15px] font-medium text-ivory">{busy ? "Opening…" : has ? "Replay" : "Play my Wrapped"}</span>
         </div>
@@ -65,7 +65,7 @@ function Consent({ d, onDone }: { d: any; onDone: () => void }) {
   const [src, setSrc] = useState<Record<string, boolean>>(d.selected);
   return (
     <div className="flex flex-col gap-5 pb-8">
-      <header className="pt-2"><p className="text-[12px] uppercase tracking-[0.14em] text-sage">EUNOIA Wrapped</p>
+      <header className="pt-2"><p className="text-[13px] font-medium text-muted">EUNOIA Wrapped</p>
         <h1 className="mt-1 text-[30px] leading-tight">Your month, as a story.</h1>
         <p className="mt-2 text-ink-soft">At the start of each month, Wrapped turns what you recorded into a short story, just for you. Choose what it may use. It only ever shows real numbers, and never what you wrote.</p></header>
       <DarkCard><ul className="space-y-2">{Object.entries(d.sources).map(([k, v]: any) => (
@@ -94,10 +94,10 @@ function MoodBars({ chart }: { chart: any[] }) {
 function Slide({ s }: { s: any }) {
   const light = s.visual === "ivory";
   return (
-    <div className={cx("flex h-full flex-col", light && "paper-light bg-[#f2ede1]")}>
+    <div className={cx("flex h-full flex-col", light && "paper-light bg-background")}>
       {!["chart", "ivory"].includes(s.visual) && <div className="h-[38%] shrink-0 overflow-hidden"><Scene kind={s.visual} /></div>}
       <div className="flex flex-1 flex-col justify-center px-7 pb-16">
-        {s.eyebrow && <p className="rise text-[12px] uppercase tracking-[0.2em] text-sage">{s.eyebrow}</p>}
+        {s.eyebrow && <p className="rise text-[13px] font-medium text-muted">{s.eyebrow}</p>}
         <h2 className={cx("rise-2 mt-3 font-display leading-[1.08]", s.key === "music" ? "text-[40px] text-amber" : s.key === "quote" ? "text-[28px]" : "text-[44px]")}>{s.headline}</h2>
         {s.sub && <p className="rise-3 mt-4 text-[17px] leading-relaxed text-ink-soft">{s.sub}</p>}
         {s.chart && <MoodBars chart={s.chart} />}
@@ -152,17 +152,17 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
 async function renderCard(c: any): Promise<Blob> {
   const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350;
   const g = cv.getContext("2d")!;
-  const grad = g.createLinearGradient(0, 0, 0, 1350); grad.addColorStop(0, "#1f3a2c"); grad.addColorStop(1, "#15221b");
+  const grad = g.createLinearGradient(0, 0, 0, 1350); grad.addColorStop(0, "#263D34"); grad.addColorStop(1, "#192A21");
   g.fillStyle = grad; g.fillRect(0, 0, 1080, 1350);
-  g.fillStyle = "#4f6b58"; g.beginPath(); g.moveTo(0, 1150); g.bezierCurveTo(300, 1060, 600, 1120, 1080, 1080); g.lineTo(1080, 1350); g.lineTo(0, 1350); g.fill();
+  g.fillStyle = "#789B91"; g.beginPath(); g.moveTo(0, 1150); g.bezierCurveTo(300, 1060, 600, 1120, 1080, 1080); g.lineTo(1080, 1350); g.lineTo(0, 1350); g.fill();
   g.fillStyle = "#f6b26b"; g.beginPath(); g.arc(800, 1040, 90, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "#f3efe4"; g.font = "500 40px Georgia, serif"; g.fillText("E U N O I A", 90, 140);
-  g.fillStyle = "#a3cbac"; g.font = "28px -apple-system, Helvetica, Arial"; g.fillText((c.eyebrow || "").toUpperCase(), 90, 330);
-  g.fillStyle = "#f3efe4"; g.font = "88px Georgia, serif"; let y = wrapText(g, c.headline, 90, 450, 900, 100);
-  g.font = "38px -apple-system, Helvetica, Arial"; g.fillStyle = "#d9dccf";
+  g.fillStyle = "#F1EEE4"; g.font = "500 40px Georgia, serif"; g.fillText("E U N O I A", 90, 140);
+  g.fillStyle = "#A9C5D5"; g.font = "28px -apple-system, Helvetica, Arial"; g.fillText((c.eyebrow || "").toUpperCase(), 90, 330);
+  g.fillStyle = "#F1EEE4"; g.font = "88px Georgia, serif"; let y = wrapText(g, c.headline, 90, 450, 900, 100);
+  g.font = "38px -apple-system, Helvetica, Arial"; g.fillStyle = "#C3CEC4";
   if (c.sub) y = wrapText(g, c.sub, 90, y + 90, 900, 54);
   if (c.list) for (const it of c.list) y = wrapText(g, "✦  " + it, 90, y + 70, 900, 54);
-  g.fillStyle = "#a7b3aa"; g.font = "28px -apple-system, Helvetica, Arial"; g.fillText(`EUNOIA Wrapped · ${c.month_label}`, 90, 1290);
+  g.fillStyle = "#B3C0B6"; g.font = "28px -apple-system, Helvetica, Arial"; g.fillText(`EUNOIA Wrapped · ${c.month_label}`, 90, 1290);
   return await new Promise((r) => cv.toBlob((b) => r(b!), "image/png"));
 }
 
@@ -189,7 +189,7 @@ function Share({ w, onDone }: { w: any; onDone: (w: any) => void }) {
       <ul className="space-y-2">{shareable.map((s: any) => (
         <li key={s.key}><label className={cx("flex items-center gap-3 rounded-2xl border px-4 py-3", sel.includes(s.key) ? "border-sage bg-sage-soft" : "border-line bg-paper")}>
           <input type="checkbox" className="h-5 w-5" checked={sel.includes(s.key)} onChange={() => setSel(sel.includes(s.key) ? sel.filter((x) => x !== s.key) : [...sel, s.key])} />
-          <span><span className="block text-xs uppercase tracking-wider text-sage">{s.eyebrow}</span><span className="font-display text-lg">{s.headline}</span></span></label></li>))}</ul>
+          <span><span className="block text-[13px] font-medium text-muted">{s.eyebrow}</span><span className="font-display text-lg">{s.headline}</span></span></label></li>))}</ul>
       <Button disabled={!sel.length} onClick={go} className="self-start">Download / share {sel.length || ""} card{sel.length === 1 ? "" : "s"}</Button>
       {msg && <p className="text-sm text-sage">{msg}</p>}
     </div>

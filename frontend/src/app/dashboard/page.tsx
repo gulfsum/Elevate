@@ -1,7 +1,7 @@
 "use client";
 import { AppShell } from "@/components/AppShell";
-import { ActivityCard, ComfortCard, MiniLink, MoodCard, ProgrammeCard, ThoughtCard } from "@/components/today";
-import { Loading } from "@/components/ui";
+import { ActivityCard, MiniLink, MoodCard, ProgrammeCard, ThoughtCard } from "@/components/today";
+import { ErrorState, Loading } from "@/components/ui";
 import { useApi } from "@/lib/useApi";
 
 function greeting() {
@@ -17,38 +17,38 @@ export default function Home() {
   return <AppShell><HomeInner /></AppShell>;
 }
 
+/* Home answers one question: what should I do today?
+   Above the fold: a short greeting, the check-in and the single next programme step.
+   Below: one idea, one thought, and at most three small "for you" links that appear only when relevant. */
 function HomeInner() {
   const t = useApi<any>("/today");
-  if (t.loading && !t.data) return <Loading />;
+  if (t.loading && !t.data) return <Loading label="Loading today" />;
   const d = t.data;
-  if (!d) return <p className="text-muted">We couldn&apos;t load today. Please try again.</p>;
+  if (!d) return <ErrorState message="We couldn't load today." onRetry={t.reload} />;
   const j = d.journey;
-  const extras = [
+  const forYou = [
+    j?.new_today && j.day > 1 && j.day <= 7 && { href: j.new_today.href ?? "/more", eyebrow: "New today", text: j.new_today.title },
     d.wrapped && { href: "/wrapped", eyebrow: "EUNOIA Wrapped", text: d.wrapped.message },
     d.letter && { href: "/letters", eyebrow: "A letter to myself", text: d.letter.message },
-    d.soundtrack && { href: "/soundtrack", eyebrow: "Your soundtrack", text: d.soundtrack.tracks?.length ? `${d.soundtrack.tracks.map((x: any) => x.title).slice(0, 2).join(", ")} and more` : d.soundtrack.line },
-  ].filter(Boolean) as { href: string; eyebrow: string; text: string }[];
+    d.comfort && { href: "/comfort", eyebrow: "A little comfort", text: d.comfort.item?.title ? `Revisit “${d.comfort.item.title}”` : d.comfort.message },
+    d.soundtrack && { href: "/soundtrack", eyebrow: "Your soundtrack", text: d.soundtrack.line ?? "Music for today" },
+  ].filter(Boolean).slice(0, 3) as { href: string; eyebrow: string; text: string }[];
   return (
-    <div className="flex flex-col gap-4 pb-4">
-      <header className="rise pt-2">
-        <h1 className="text-[36px] leading-tight">{greeting()}{d.name ? `, ${d.name}` : ""}.</h1>
-        <p className="mt-1 text-[17px] text-muted">{line()}</p>
+    <div className="flex flex-col gap-3 pb-4">
+      <header className="px-1 pb-1">
+        <h1 className="text-[26px] leading-tight text-ink">{greeting()}{d.name ? `, ${d.name}` : ""}.</h1>
+        <p className="mt-0.5 text-[15px] text-ink-soft">{line()}</p>
       </header>
-
-      {j.new_today && j.day > 1 && j.day <= 7 && (
-        <p className="rounded-2xl bg-beige px-4 py-3 text-sm text-ink-soft">New today: {j.new_today.title}.</p>
-      )}
       <MoodCard checkin={d.checkin} onDone={() => t.reload()} />
       <ProgrammeCard p={d.programme} />
-      {d.thought && <ThoughtCard thought={d.thought} />}
       {d.activity && <ActivityCard suggestion={d.activity} />}
-      {d.comfort && <ComfortCard data={d.comfort} />}
-      {extras.length > 0 && (
-        <section aria-label="Also for you" className="rounded-[1.4rem] bg-paper/60 px-4 py-2">
-          {extras.map((x) => <MiniLink key={x.href} {...x} />)}
+      {d.thought && <ThoughtCard thought={d.thought} />}
+      {forYou.length > 0 && (
+        <section aria-labelledby="foryou-h" className="mt-1">
+          <h2 id="foryou-h" className="font-sans mb-1.5 px-1 text-[13px] font-medium text-ink-soft">For you</h2>
+          <div className="overflow-hidden rounded-[1.25rem] bg-surface">{forYou.map((x) => <MiniLink key={x.href} {...x} />)}</div>
         </section>
       )}
-      {j.next && <p className="px-1 text-center text-[13px] text-muted">Coming {j.next.day === j.day + 1 ? "tomorrow" : `on day ${j.next.day}`}: {j.next.title.toLowerCase()}.</p>}
     </div>
   );
 }

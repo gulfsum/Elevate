@@ -25,10 +25,10 @@ function Calendar({ periods, est }: { periods: any[]; est: any }) {
       <div className="mt-1 grid grid-cols-7 gap-1">
         {Array.from({ length: pad }).map((_, i) => <span key={"p" + i} />)}
         {Array.from({ length: days }, (_, i) => { const d = iso(new Date(Date.UTC(y, m, i + 1))); const isT = i + 1 === today.getDate();
-          return <span key={d} className={cx("flex aspect-square items-center justify-center rounded-full text-sm", inPeriod(d) ? "bg-[#c97a7a] text-white" : predicted(d) ? "border border-dashed border-[#c97a7a] text-ink" : "text-ink-soft", isT && "ring-1 ring-sage")}
+          return <span key={d} className={cx("flex aspect-square items-center justify-center rounded-full text-sm", inPeriod(d) ? "bg-[#9E4F57] text-white" : predicted(d) ? "border border-dashed border-[#c97a7a] text-ink" : "text-ink-soft", isT && "ring-1 ring-sage")}
             aria-label={`${d}${inPeriod(d) ? ", period logged" : predicted(d) ? ", estimated period" : ""}`}>{i + 1}</span>; })}
       </div>
-      <p className="mt-2 flex gap-4 text-[11px] text-muted"><span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#c97a7a]" />Logged</span><span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-[#c97a7a]" />Estimate</span></p>
+      <p className="mt-2 flex gap-4 text-[11px] text-muted"><span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#9E4F57]" />Logged</span><span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-[#c97a7a]" />Estimate</span></p>
     </div>
   );
 }
@@ -44,7 +44,7 @@ function Inner() {
   if (!d) return null;
   if (!d.enabled) return (
     <div className="flex flex-col gap-5 pb-8">
-      <header className="pt-2"><p className="text-[12px] uppercase tracking-[0.14em] text-sage">Women&apos;s Wellness · optional</p>
+      <header className="pt-2"><p className="text-[13px] font-medium text-muted">Women&apos;s Wellness · optional</p>
         <h1 className="mt-1 text-[30px] leading-tight">Track your cycle, privately.</h1>
         <p className="mt-2 text-ink-soft">Log periods, symptoms, energy and sleep, and see gentle estimates. It&apos;s completely optional and only appears if you turn it on.</p></header>
       <DarkCard className="space-y-2 text-sm text-ink-soft">
@@ -60,7 +60,7 @@ function Inner() {
   const e = d.estimates;
   return (
     <div className="flex flex-col gap-4 pb-8">
-      <header className="pt-2"><p className="text-[12px] uppercase tracking-[0.14em] text-sage">Women&apos;s Wellness</p><h1 className="mt-1 text-[30px]">Your cycle</h1></header>
+      <header className="pt-2"><p className="text-[13px] font-medium text-muted">Women&apos;s Wellness</p><h1 className="mt-1 text-[30px]">Your cycle</h1></header>
       <DarkCard>
         {e.has_data ? (
           <div className="grid grid-cols-2 gap-4">

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { SafetyPanel } from "@/components/SafetyPanel";
 import { DarkCard } from "@/components/today";
-import { Button, cx, ErrorText, Field, Input, Loading, Select, Textarea } from "@/components/ui";
+import { Button, cx, ErrorText, Field, Input, Loading, PageHeader, SectionHeading, Select, Textarea } from "@/components/ui";
 import { del, patch, post, put } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 
@@ -24,6 +24,7 @@ async function shrink(file: File): Promise<string> {
 
 function Inner() {
   const o = useApi<any>("/comfort");
+  const saved = useApi<any[]>("/activities/saved");
   const [cat, setCat] = useState<string>("all");
   const [edit, setEdit] = useState<any>(null);
   const [newCat, setNewCat] = useState("");
@@ -49,7 +50,7 @@ function Inner() {
     const c = catOf(edit.category);
     return (
       <div className="flex flex-col gap-4 pb-8">
-        <button onClick={() => setEdit(null)} className="self-start text-sm text-muted">← Back</button>
+        <button onClick={() => setEdit(null)} className="inline-flex min-h-11 items-center gap-1 self-start text-[15px] text-sage"><span aria-hidden="true">‹</span> My Comfort List</button>
         <h1 className="text-3xl">{edit.id ? "Edit" : "Add something"}</h1>
         <Field label="Category"><Select value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value })}>
           {cats.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}</Select></Field>
@@ -75,15 +76,13 @@ function Inner() {
 
   return (
     <div className="flex flex-col gap-5 pb-8">
-      <header className="rise pt-2">
-        <p className="text-[12px] uppercase tracking-[0.14em] text-sage">My comfort list</p>
-        <h1 className="mt-1 text-[32px] leading-tight">Little things that make life feel a little lighter.</h1>
-      </header>
+      <PageHeader title="My Comfort List" subtitle="Little things that make life feel a little lighter."
+        action={<Button size="sm" onClick={() => setEdit({ ...EMPTY, category: cat === "all" ? "places" : cat })}>Add</Button>} />
       {safety && <SafetyPanel safety={safety} />}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar">
         {[{ key: "all", title: "All" }, ...cats].map((c) => (
           <button key={c.key} onClick={() => setCat(c.key)} aria-pressed={cat === c.key}
-            className={cx("shrink-0 rounded-full border px-4 py-1.5 text-sm", cat === c.key ? "border-sage bg-sage-soft text-ink" : "border-line text-ink-soft")}>{c.icon ? `${c.icon} ` : ""}{c.title}</button>
+            className={cx("min-h-10 shrink-0 rounded-full border px-4 text-[14px]", cat === c.key ? "border-primary bg-selected text-ink" : "border-border-strong/60 text-ink-soft")}>{c.icon ? `${c.icon} ` : ""}{c.title}</button>
         ))}
       </div>
       {items.length === 0 ? (
@@ -103,15 +102,26 @@ function Inner() {
                   {i.description && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{i.description}</p>}
                   <p className="mt-1 text-[11px] text-muted">{catOf(i.category)?.title}{i.private ? " · Private" : ""}</p>
                 </button>
-                <button aria-label={i.favourite ? "Unfavourite" : "Favourite"} aria-pressed={i.favourite} onClick={async () => { await patch(`/comfort/items/${i.id}/favourite`, { favourite: !i.favourite }); o.reload(); }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill={i.favourite ? "#e9bb84" : "none"} stroke="#e9bb84" strokeWidth="1.6"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>
+                <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-amber" aria-label={i.favourite ? "Unfavourite" : "Favourite"} aria-pressed={i.favourite} onClick={async () => { await patch(`/comfort/items/${i.id}/favourite`, { favourite: !i.favourite }); o.reload(); }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill={i.favourite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>
                 </button>
               </DarkCard>
             </li>
           ))}
         </ul>
       )}
-      <Button onClick={() => setEdit({ ...EMPTY, category: cat === "all" ? "places" : cat })} className="self-start">Add to my list</Button>
+      {(saved.data ?? []).length > 0 && (
+        <section aria-labelledby="saved-h">
+          <SectionHeading id="saved-h">Ideas you saved for later</SectionHeading>
+          <ul className="overflow-hidden rounded-[1.25rem] bg-surface">
+            {(saved.data ?? []).map((a: any) => (
+              <li key={a.key} className="flex min-h-14 items-center justify-between gap-3 border-t border-line px-4 py-2 first:border-t-0">
+                <span className="min-w-0"><span className="block text-[15px] text-ink">{a.title}</span><span className="block truncate text-[13px] text-muted">{a.text}</span></span>
+                <button className="min-h-11 shrink-0 px-1 text-[14px] text-muted" onClick={async () => { await post(`/activities/${a.key}/feedback`, { action: "unsaved" }); saved.reload(); }} aria-label={`Remove ${a.title}`}>Remove</button>
+              </li>))}
+          </ul>
+        </section>
+      )}
       <details className="text-sm">
         <summary className="cursor-pointer text-muted">Create your own category</summary>
         <div className="mt-2 flex gap-2"><Input value={newCat} maxLength={60} onChange={(e) => setNewCat(e.target.value)} placeholder="e.g. Little rituals" />

@@ -15,15 +15,19 @@ describe("ProgrammeCard (Home)", () => {
     render(<ProgrammeCard p={{ ...base, state: "next" }} />);
     expect(screen.getByText("Week 2 of 8")).toBeTruthy();
     expect(screen.getByText(session.title)).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Continue programme/ }).getAttribute("href")).toBe("/programmes/session?id=p1&week=2&day=1");
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);   // one action only
+    expect(screen.getByRole("link", { name: /^Continue$/ }).getAttribute("href")).toBe("/programmes/session?id=p1&week=2&day=1");
   });
   it("says where you left off when a session was started", () => {
     render(<ProgrammeCard p={{ ...base, state: "next", session: { ...session, status: "in_progress" } }} />);
-    expect(screen.getByRole("link", { name: /Continue where you left off/ })).toBeTruthy();
+    expect(screen.getByText("Partway through")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Continue session/ })).toBeTruthy();
   });
   it("acknowledges a finished session without pressure", () => {
-    render(<ProgrammeCard p={{ ...base, state: "done_today" }} />);
-    expect(screen.getByText("You’ve completed today’s session.")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Continue programme/ })).toBeNull();
+    render(<ProgrammeCard p={{ ...base, completed_sessions: 4, total_sessions: 24, state: "done_today" }} />);
+    expect(screen.getByText("Today’s session is complete.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^Continue/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "View your programme" }).getAttribute("href")).toBe("/programmes");
   });
 });

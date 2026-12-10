@@ -19,13 +19,13 @@ export function ResourceList({ resources, compact }: { resources: CrisisResource
       </div>
       {resources.support.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">Support lines</p>
+          <p className="mb-2 text-[13px] font-medium text-muted">Support lines</p>
           <ul className="flex flex-col gap-2">{resources.support.map((r) => row(r, false))}</ul>
         </div>
       )}
       {!compact && (
         <div>
-          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">Anywhere in the world</p>
+          <p className="mb-2 text-[13px] font-medium text-muted">Anywhere in the world</p>
           <ul className="flex flex-col gap-2">{resources.international.map((r) => row(r, false))}</ul>
         </div>
       )}

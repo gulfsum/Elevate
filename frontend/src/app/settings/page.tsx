@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PrefsCard } from "@/components/PrefsCard";
+import { ThemePicker } from "@/components/ThemePicker";
 import { Button, Card, ErrorText, Field, Input, Loading, Notice, PageHeader, Select } from "@/components/ui";
 import { ApiError, get, patch, post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -59,6 +60,12 @@ function SettingsInner() {
         </form>
       </Card>
 
+      <Card>
+        <h2 className="mb-1 text-xl">Appearance</h2>
+        <p className="mb-4 text-[15px] text-muted">Light is the default. Dark mode uses warm forest tones. This is saved on this device.</p>
+        <ThemePicker />
+      </Card>
+
       <PrefsCard onSaved={setMsg} />
 
       <Card>
@@ -66,8 +73,8 @@ function SettingsInner() {
         <p className="mb-4 text-sm text-muted">Your conversations and journal are never used to train AI models unless you opt in below.</p>
         <div className="flex flex-col gap-3">
           {CONSENTS.map(([k, l, d]) => (
-            <label key={k} className="flex gap-4 rounded-2xl border border-line p-4">
-              <input type="checkbox" className="mt-1 accent-[#a3cbac]" checked={!!p.consents[k]} onChange={(e) => wrap(() => post("/users/consents", { consent_type: k, granted: e.target.checked }), "Privacy choice updated.")} />
+            <label key={k} className="flex gap-4 rounded-2xl border border-line p-4 min-h-12">
+              <input type="checkbox" className="mt-1" checked={!!p.consents[k]} onChange={(e) => wrap(() => post("/users/consents", { consent_type: k, granted: e.target.checked }), "Privacy choice updated.")} />
               <span><span className="block font-medium">{l}</span><span className="text-sm text-muted">{d}</span></span>
             </label>
           ))}

@@ -114,7 +114,7 @@ function GovernanceRow({ item, kind, reload, isClinical }: { item: any; kind: "i
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-lg">{item.name}</h3>
+        <h3 className="font-sans text-lg">{item.name}</h3>
         <Badge tone={item.enabled ? "sage" : "alert"}>{item.enabled ? "Enabled" : "Disabled"}</Badge>
         <Badge>{item.review_status.replace("_", " ")}</Badge>
         {item.licence_status && item.licence_status !== "cleared" && <Badge tone="amber">{item.licence_status.replace("_", " ")}</Badge>}
@@ -183,7 +183,7 @@ function Library() {
           ))}
         </div>
         <Card className="mt-4 flex flex-col gap-3">
-          <h3 className="text-lg">Add a source</h3>
+          <h3 className="font-sans text-lg">Add a source</h3>
           <Textarea aria-label="Citation" placeholder="Full citation" value={newSrc.citation} onChange={(e) => setNewSrc({ ...newSrc, citation: e.target.value })} />
           <div className="grid gap-2 sm:grid-cols-3">
             <Select aria-label="Source type" value={newSrc.source_type} onChange={(e) => setNewSrc({ ...newSrc, source_type: e.target.value })}>

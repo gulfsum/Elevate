@@ -76,7 +76,7 @@ function Take() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-6 flex items-center justify-between gap-4">
-        <div><p className="text-xs uppercase tracking-wider text-sage">{s.validated ? "Validated screening" : "Reflective exploration"}</p><h1 className="text-2xl">{s.name}</h1></div>
+        <div><p className="text-[13px] font-medium text-muted">{s.validated ? "Validated screening" : "Reflective exploration"}</p><h1 className="text-2xl">{s.name}</h1></div>
         <ButtonLink href="/assessments" variant="ghost" size="sm">Pause</ButtonLink>
       </div>
       <ProgressBar value={Math.min(s.position, s.total)} max={s.total} label="Questions answered" />
@@ -96,7 +96,7 @@ function Take() {
       ) : s.question ? (
         <Card key={s.question.key} className="fade-in">
           {s.position === 0 && <p className="mb-4 text-sm text-ink-soft">{s.instructions}</p>}
-          {s.timeframe && <p className="mb-2 text-xs uppercase tracking-wider text-muted">{s.timeframe}</p>}
+          {s.timeframe && <p className="mb-2 text-[13px] font-medium text-muted">{s.timeframe}</p>}
           <h2 id="q" className="mb-6 text-2xl leading-snug">{s.question.text}</h2>
           <div role="radiogroup" aria-labelledby="q" className="flex flex-col gap-2">
             {s.options.map((o) => (

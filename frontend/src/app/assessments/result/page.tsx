@@ -16,7 +16,7 @@ function Result() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
       <div>
-        <p className="text-xs uppercase tracking-wider text-sage">{r.validated ? "Screening result" : "Reflection summary"} · {new Date(r.created_at).toLocaleDateString()}</p>
+        <p className="text-[13px] font-medium text-muted">{r.validated ? "Screening result" : "Reflection summary"} · {new Date(r.created_at).toLocaleDateString()}</p>
         <h1 className="mt-1 text-3xl">{r.name}</h1>
       </div>
       {r.flags?.includes("safety_item_positive") && (

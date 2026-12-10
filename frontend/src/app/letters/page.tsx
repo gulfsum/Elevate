@@ -34,17 +34,17 @@ function Inner() {
   return (
     <div className="flex flex-col gap-5 pb-8">
       <header className="rise pt-2">
-        <p className="text-[12px] uppercase tracking-[0.14em] text-sage">A letter to myself</p>
+        <p className="text-[13px] font-medium text-muted">A letter to myself</p>
         <h1 className="mt-1 text-[34px] leading-tight">Look how far you&apos;ve come.</h1>
       </header>
-      <section className="paper-light letter-in rounded-[1.4rem] bg-[#f6f2e8] p-6 text-ink">
-        <p className="text-[12px] uppercase tracking-[0.16em] text-sage">{ready?.generated ? "Ready for you" : "This month's letter"}</p>
+      <section className="paper-light letter-in rounded-[1.4rem] bg-background p-6 text-ink">
+        <p className="text-[13px] font-medium text-muted">{ready?.generated ? "Ready for you" : "This month's letter"}</p>
         <h2 className="mt-2 font-display text-[26px] leading-snug">Your letter for {label}</h2>
         <p className="mt-2 text-sm text-muted">Written only from what you chose to share. Private to you, always.</p>
         <div className="mt-5 flex flex-wrap gap-3">
           {d.archive.some((a: any) => a.month === d.suggested_month)
-            ? <Button onClick={() => open(d.suggested_month)} className="!bg-[#1c3528] !text-[#f2ede1]">Read my letter</Button>
-            : <Button loading={busy} onClick={() => write(d.suggested_month)} className="!bg-[#1c3528] !text-[#f2ede1]">Write my letter</Button>}
+            ? <Button onClick={() => open(d.suggested_month)}>Read my letter</Button>
+            : <Button loading={busy} onClick={() => write(d.suggested_month)}>Write my letter</Button>}
           <Button variant="ghost" onClick={() => setChoose(true)}>Choose what&apos;s included</Button>
         </div>
         <ErrorText error={err} />
@@ -73,7 +73,7 @@ function Consent({ d, onDone }: { d: any; onDone: () => void }) {
   return (
     <div className="flex flex-col gap-5 pb-8">
       <header className="pt-2">
-        <p className="text-[12px] uppercase tracking-[0.14em] text-sage">A letter to myself</p>
+        <p className="text-[13px] font-medium text-muted">A letter to myself</p>
         <h1 className="mt-1 text-[30px] leading-tight">Before we write anything</h1>
         <p className="mt-2 text-ink-soft">Each month, EUNOIA can write you a private letter from things you recorded. You decide exactly what it may read. You can leave out single entries, edit the letter, export it or delete it. It&apos;s never shared.</p>
       </header>
@@ -138,13 +138,13 @@ function Reader({ letter, onClose, onChange }: { letter: any; onClose: () => voi
         <div className="flex gap-3 text-sm">{editing ? <><button onClick={save} className="text-sage">Save</button><button onClick={() => { setDraft(letter); setEditing(false); }} className="text-muted">Cancel</button></>
           : <><button onClick={() => { setDraft(structuredClone(letter)); setEditing(true); }} className="text-sage">Edit</button><button onClick={download} className="text-muted">Export</button>
             <button onClick={async () => { if (confirm("Delete this letter?")) { await del(`/letters/${letter.month}`); onClose(); } }} className="text-muted">Delete</button></>}</div></div>
-      <article className="paper-light letter-in rounded-[1.6rem] bg-[#f6f2e8] px-6 py-9 text-ink shadow-[0_20px_60px_-30px_rgba(0,0,0,.6)] sm:px-12">
-        <p className="text-center text-[11px] uppercase tracking-[0.3em] text-sage">EUNOIA</p>
+      <article className="paper-light letter-in rounded-[1.6rem] bg-background px-6 py-9 text-ink shadow-[0_20px_60px_-36px_rgba(38,61,52,.45)] sm:px-12">
+        <p className="text-center text-[13px] font-medium text-muted">EUNOIA</p>
         <h1 className="mt-3 text-center font-display text-[28px] leading-tight">{letter.title}</h1>
-        <div className="mx-auto my-6 h-px w-16 bg-[#cfd9cc]" />
+        <div className="mx-auto my-6 h-px w-16 bg-border" />
         {L.sections.map((s: any, si: number) => (
           <section key={s.key} className="mb-6">
-            {s.heading && <h2 className="mb-2 text-[12px] font-sans font-medium uppercase tracking-[0.18em] text-sage">{s.heading}</h2>}
+            {s.heading && <h2 className="mb-2 text-[14px] font-sans font-semibold text-ink">{s.heading}</h2>}
             {s.paragraphs.map((p: any, pi: number) => editing ? (
               <textarea key={pi} value={p.text} onChange={(e) => { const n = structuredClone(draft); n.sections[si].paragraphs[pi].text = e.target.value; setDraft(n); }}
                 className="mb-2 w-full rounded-lg border border-line bg-paper p-2 font-display text-[17px] leading-relaxed" rows={Math.max(2, Math.ceil(p.text.length / 60))} />
@@ -155,14 +155,14 @@ function Reader({ letter, onClose, onChange }: { letter: any; onClose: () => voi
               <div className="mt-3 space-y-2">
                 {(L.intentions ?? ["", ""]).map((t: string, i: number) => editing || !t ? (
                   <input key={i} value={t} placeholder={`Intention ${i + 1}`} disabled={!editing} onChange={(e) => { const n = structuredClone(draft); n.intentions[i] = e.target.value; setDraft(n); }}
-                    className="w-full border-b border-dashed border-[#cfd9cc] bg-transparent py-1 font-display text-[17px] placeholder:text-muted/60" />
+                    className="w-full border-b border-dashed border-border-strong/50 bg-transparent py-1 font-display text-[17px] placeholder:text-muted/60" />
                 ) : <p key={i} className="font-display text-[17px]">— {t}</p>)}
                 {!editing && <button onClick={() => { setDraft(structuredClone(letter)); setEditing(true); }} className="text-sm text-sage">Write your intentions</button>}
               </div>
             )}
           </section>
         ))}
-        <p className="mt-8 border-t border-[#e3ddd0] pt-4 text-[12px] leading-relaxed text-muted">{letter.about} Italic lines are gentle readings, not facts.</p>
+        <p className="mt-8 border-t border-line pt-4 text-[12px] leading-relaxed text-muted">{letter.about} Italic lines are gentle readings, not facts.</p>
       </article>
     </div>
   );

@@ -31,10 +31,14 @@ class UserProgramme(Base, TimestampMixin):
     start_date: Mapped[date] = mapped_column(Date)
     personal_goals: Mapped[str | None] = mapped_column(EncryptedText)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Pathway preferences: session_length (standard|short), pace (steady|gentle), slow_down, reduce_body_focus,
+    # outcomes_opt_in. Chosen by the person; used only to adapt their own programme.
+    preferences: Mapped[dict | None] = mapped_column(JSON)
 
     def current_week(self, today: date | None = None) -> int:
         today = today or date.today()
-        return max(1, min(self.length_weeks, (today - self.start_date).days // 7 + 1))
+        days_per_week = 14 if (self.preferences or {}).get("pace") == "gentle" else 7
+        return max(1, min(self.length_weeks, (today - self.start_date).days // days_per_week + 1))
 
 
 class ActivityCompletion(Base):

@@ -61,12 +61,20 @@ class Settings(BaseSettings):
     feature_twin: bool | None = None
     twin_daily_recommendations: int = 5
 
+    # Clinical content gate. None = required in production/staging only. When required, pathways can only be started
+    # once a clinical administrator has approved every content item in them.
+    content_require_approval: bool | None = None
+
     sentry_dsn: str | None = None
     log_level: str = "INFO"
 
     @property
     def is_production(self) -> bool:
         return self.environment in ("production", "staging")
+
+    @property
+    def approval_required(self) -> bool:
+        return self.content_require_approval if self.content_require_approval is not None else self.is_production
 
     @property
     def twin_enabled(self) -> bool:

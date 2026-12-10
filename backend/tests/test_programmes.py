@@ -50,7 +50,7 @@ def test_free_plan_cannot_start_programme(user_client):
 def test_recommendations_are_transparent(user_client):
     r = user_client.get("/api/programmes/recommendations").json()
     rec = [o for o in r["options"] if o["recommended"]]
-    assert {o["focus"] for o in rec} == {"anxiety", "self_esteem"}  # from onboarding goals
+    assert {o["focus"] for o in rec} == {"finding_calm", "finding_yourself"}  # from onboarding goals (anxiety, self_esteem)
     assert all(o["reasons"] for o in rec) and "not a diagnosis" in r["note"]
 
 
@@ -94,8 +94,10 @@ def test_library_explains_each_programme(user_client):
     opts = user_client.get("/api/programmes/recommendations").json()["options"]
     for o in opts:
         assert o["for_whom"] and o["expect"] and o["kind"] and o["weekly_themes"]
-    trauma = next(o for o in opts if o["focus"] == "trauma_stabilisation")
-    assert "professional" in trauma["kind"]
+    assert {o["focus"] for o in opts} == {"finding_yourself", "finding_calm", "finding_way_back", "understanding_past",
+                                          "letting_go", "better_connections"}   # 4.0: only the six pathways are offered
+    trauma = next(o for o in opts if o["focus"] == "understanding_past")
+    assert "professional" in trauma["kind"] and "not trauma therapy" in trauma["kind"]
 
 
 def test_home_card_without_programme(user_client):

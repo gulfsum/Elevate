@@ -16,3 +16,6 @@ from app.modules.comfort.models import ComfortCategory, ComfortItem, ComfortRevi
 from app.modules.letters.models import MonthlyLetter, MonthlyLetterPermission, MonthlyReflectionSource  # noqa: F401,E402
 from app.modules.wrapped.models import MonthlyWrapped, WrappedPreferences, WrappedShareSettings  # noqa: F401,E402
 from app.modules.twin.models import TwinAction, TwinBlock, TwinConnection, TwinConnectionRequest, TwinMessage, TwinProfile, TwinReport  # noqa: F401,E402
+from app.modules.evidence.models import ContentItem  # noqa: F401,E402
+from app.modules.inner_map.models import InnerMapEntry, InnerMapObservation  # noqa: F401,E402
+from app.modules.support_circle.models import MaintenancePlan, SupportContact, WeeklyReflection  # noqa: F401,E402

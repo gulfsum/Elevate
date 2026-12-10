@@ -5,7 +5,8 @@ Pure helpers (no database) so the journey summary and the session steps are easy
 from datetime import date
 
 KIND_LABEL = {"learn": "Short lesson", "practice": "Practice", "reflect": "Guided reflection",
-              "review": "Weekly review", "reassess": "Check-in"}
+              "review": "Weekly review", "reassess": "Check-in", "method": "Core session",
+              "outside": "Life outside the screen", "weekly_review": "Weekly reflection"}
 WELLBEING_NOTE = ("This is a self-guided wellbeing session, not therapy or treatment. Go at your own pace, skip anything "
                   "that doesn't feel right, and pause whenever you like.")
 
@@ -30,6 +31,9 @@ def minutes_label(m: int) -> str:
 
 def session_summary(day: dict) -> str:
     main = next((a for a in day["activities"] if a["kind"] != "reassess"), day["activities"][0])
+    if main.get("session_id"):
+        from app.modules.programmes.pathways import SESSIONS, summary
+        return summary(SESSIONS[main["session_id"]], main["kind"])
     if main["kind"] == "learn":
         return main.get("text") or ""
     if main["kind"] == "practice":
@@ -37,7 +41,8 @@ def session_summary(day: dict) -> str:
     return main.get("prompt") or ""
 
 
-def journey(view: dict, progress: dict[tuple[int, int], dict], today: date | None = None) -> dict:
+def journey(view: dict, progress: dict[tuple[int, int], dict], today: date | None = None, max_week: int | None = None,
+            withdrawn: set[str] | frozenset = frozenset()) -> dict:
     """Overview for the Program tab and the Home card.
 
     view: the programme view (weeks with per-activity `completed` flags); progress: {(week, day): {...}} saved positions
@@ -56,6 +61,10 @@ def journey(view: dict, progress: dict[tuple[int, int], dict], today: date | Non
             if complete:
                 status = "done"
                 done += 1
+            elif max_week is not None and w["week"] > max_week:
+                status = "upgrade"           # part of a paid plan; week 1 of every pathway is free
+            elif any(a.get("session_id") in withdrawn for a in d["activities"]):
+                status = "revising"          # withdrawn by clinical governance; never served
             elif w["week"] > current + 1:
                 status = "locked"            # opens later; the backend also refuses completions this far ahead
             elif saved and saved.get("step"):
@@ -69,15 +78,20 @@ def journey(view: dict, progress: dict[tuple[int, int], dict], today: date | Non
                 s["next"] = True
             sessions.append(s)
         learn = next((a.get("text") for d in w["days"] for a in d["activities"] if a["kind"] == "learn"), None)
+        if learn is None and w.get("session_id"):
+            from app.modules.programmes.pathways import SESSIONS
+            learn = SESSIONS[w["session_id"]].intro
         weeks.append({"week": w["week"], "title": w["title"], "objective": w["objective"], "intro": learn, "phase": w.get("phase"),
                       "sessions": sessions, "done": sum(s["status"] == "done" for s in sessions),
                       "state": ("done" if all(s["status"] == "done" for s in sessions) else
                                 "current" if w["week"] == (nxt or {}).get("week") else
+                                "upgrade" if max_week is not None and w["week"] > max_week else
                                 "locked" if w["week"] > current + 1 else "upcoming")})
     return {"id": view["id"], "focus": view["focus"], "title": view["focus_name"], "length_weeks": view["length_weeks"],
             "current_week": (nxt or {}).get("week", current), "status": view["status"], "intensity": view["intensity"],
             "completed_sessions": done, "total_sessions": total, "remaining_sessions": total - done,
             "percent": round(100 * done / total) if total else 0, "next_session": nxt, "done_today": done_today,
+            "pathway": bool(view.get("pathway")), "plan_limited": max_week is not None,
             "professional_note": view.get("professional_note"), "personal_goals": view.get("personal_goals"), "weeks": weeks}
 
 

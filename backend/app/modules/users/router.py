@@ -157,6 +157,8 @@ def export_data(request: Request, db: Session = Depends(get_db), user: User = De
     from app.modules.soundtrack.router import export as soundtrack_export
     from app.modules.twin.router import export as twin_export
     from app.modules.wrapped.router import export as wrapped_export
+    from app.modules.inner_map.router import export as inner_map_export
+    from app.modules.support_circle.router import export as support_export
     from app.modules.daily_thought.models import DailyThoughtShown, ThoughtFavourite
     from app.modules.users.models import Consent
 
@@ -195,6 +197,8 @@ def export_data(request: Request, db: Session = Depends(get_db), user: User = De
         "comfort_list": comfort_export(db, user.id),
         "letters": letters_export(db, user.id),
         "wrapped": wrapped_export(db, user.id),
+        "inner_map": inner_map_export(db, user.id),
+        **support_export(db, user.id),
         "twin": twin_export(db, user.id),
     }
     audit(db, "privacy.export", actor_id=user.id, ip=client_ip(request))

@@ -108,7 +108,7 @@ def test_method_screens_follow_the_eunoia_method():
     full = steps_for(act, {}, "full", "pending_clinical_review")
     parts = [s["part"] for s in full if s["type"] == "method"]
     assert tuple(parts) == METHOD
-    assert full[0]["review"]["status_label"] == "Draft, pending clinical review" and full[0]["review"]["note"]
+    assert full[0]["review"]["status_label"] == "Wellness guide by EUNOIA" and full[0]["review"]["note"]
     short = steps_for(act, {}, "short", "pending_clinical_review")
     assert [s.get("part") for s in short if s["type"] == "method"] == ["learn", "practice", "carry_forward"]
     assert len(short) < len(full)

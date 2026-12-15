@@ -1,5 +1,5 @@
 "use client";
-import { t as tr } from "@/lib/i18n";
+import { getLocale, t as tr } from "@/lib/i18n";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -52,7 +52,9 @@ function Player({ k, onBack }: { k: string; onBack: () => void }) {
       setAt(n);
       await new Promise<void>((done) => {
         const u = new SpeechSynthesisUtterance(a.segments[n].text);
-        const v = voices.find((x) => x.name === voice); if (v) u.voice = v;
+        u.lang = getLocale() === "ar" ? "ar-AE" : "en-GB";
+        const v = voices.find((x) => x.name === voice) ?? (getLocale() === "ar" ? voices.find((x) => x.lang.toLowerCase().startsWith("ar")) : undefined);
+        if (v) u.voice = v;
         u.rate = rate; u.onend = () => done(); u.onerror = () => done();
         window.speechSynthesis.speak(u);
       });
@@ -65,7 +67,7 @@ function Player({ k, onBack }: { k: string; onBack: () => void }) {
   return (
     <div className="flex flex-col gap-4 pb-4">
       <button onClick={() => { stop(); onBack(); }} className="inline-flex min-h-11 items-center gap-1 self-start text-[15px] text-sage"><span aria-hidden="true" className="rtl-flip">‹</span>{" "}{tr("Audio companion")}</button>
-      <PageHeader title={a.title} subtitle={`${a.purpose} About ${a.minutes} ${a.minutes === 1 ? "minute" : "minutes"}.`} />
+      <PageHeader title={a.title} subtitle={`${a.purpose} ${a.minutes === 1 ? tr("About 1 minute.") : tr("About {n} minutes.", { n: a.minutes })}`} />
       <div className="flex flex-wrap gap-2"><Badge tone="amber">{a.review}</Badge></div>
       {supported ? (
         <div className="flex flex-col gap-3 rounded-[1.25rem] bg-surface p-4">

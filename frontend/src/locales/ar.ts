@@ -432,7 +432,7 @@ export const AR: Record<string, string> = {
   "How it works": "كيف يعمل",
   "Not an emergency service. If you're in danger,": "ليست خدمة طوارئ. إن كنت في خطر،",
   "get help now": "اطلب المساعدة الآن",
-  "Clinical integrity, by design": "نزاهة سريرية في التصميم",
+  "Honest and safe, by design": "صادق وآمن، منذ التصميم",
   "We only use screening questionnaires whose licences allow it, reproduced exactly as published. Every exercise links to its evidence, its limitations and when professional care is the better route. Specialised trauma therapies are explained, never imitated.": "لا نستخدم إلا استبيانات الفحص التي تسمح تراخيصها بذلك، كما نُشرت تمامًا. كل تمرين مرتبط بأدلته وحدوده، ومتى تكون الرعاية المتخصصة الطريق الأفضل. علاجات الصدمات المتخصصة تُشرح ولا تُقلَّد.",
   "Screening results are never presented as a diagnosis": "نتائج الفحص لا تُقدَّم أبدًا على أنها تشخيص",
   "Safety support is free on every plan, always": "دعم السلامة مجاني في كل الباقات، دائمًا",
@@ -1190,4 +1190,8 @@ export const AR: Record<string, string> = {
   "1 goal completed": "هدف واحد مكتمل",
   "{n} goals completed": "{n} أهداف مكتملة",
   "Week {n} of {total}": "الأسبوع {n} من {total}",
+  "About 1 minute.": "نحو دقيقة واحدة.",
+  "About {n} minutes.": "نحو {n} دقائق.",
+  "Wellness guide by EUNOIA": "دليل عافية من EUNOIA",
+  "References were gathered while writing and haven't all been independently checked.": "جُمعت المراجع أثناء الكتابة، ولم يُتحقَّق منها جميعًا بشكل مستقل.",
 };

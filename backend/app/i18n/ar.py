@@ -640,4 +640,6 @@ AR: dict[str, str] = {
     'A personalised mix of {genre}.': 'مزيج مخصّص من {genre}.',
     'A personalised mix of {a} and {b}.': 'مزيج مخصّص من {a} و{b}.',
     'A personalised mix of {a}, {b} and {c}.': 'مزيج مخصّص من {a} و{b} و{c}.',
+    "Wellness guide by EUNOIA": "دليل عافية من EUNOIA",
+    "Self-guided wellness content written by EUNOIA from published approaches. It isn't therapy or medical advice, and it doesn't replace a professional.": "محتوى عافية ذاتي التوجيه كتبته EUNOIA بالاستناد إلى مناهج منشورة. وهو ليس علاجًا نفسيًا ولا نصيحة طبية، ولا يحلّ محل المختص.",
 }

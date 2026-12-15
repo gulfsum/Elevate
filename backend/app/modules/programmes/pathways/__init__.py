@@ -24,8 +24,8 @@ REVIEW_QUESTIONS = [
     ("change", "What would you change or try differently?"),
     ("next", "What would you like to focus on next week?"),
 ]
-DRAFT_NOTE = ("Draft content, pending clinical review. Written by EUNOIA using published guidance; it has not yet been "
-              "approved by a qualified clinician.")
+DRAFT_NOTE = ("Self-guided wellness content written by EUNOIA from published approaches. It isn't therapy or medical "
+              "advice, and it doesn't replace a professional.")
 
 
 def is_pathway(focus: str) -> bool:

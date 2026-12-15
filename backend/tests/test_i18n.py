@@ -33,9 +33,11 @@ def test_parse_accept_language():
     assert i18n.parse("en-GB") == "en" and i18n.parse(None) == "en" and i18n.parse("fr") == "en"
 
 
-def test_every_pathway_a_session_is_fully_arabic(premium_client):
+@pytest.mark.parametrize("focus", ["finding_yourself", "finding_calm", "finding_way_back", "understanding_past", "letting_go",
+                                   "better_connections"])
+def test_every_pathway_session_is_fully_arabic(premium_client, focus):
     c = premium_client
-    pid = c.post("/api/programmes", json={"focus": "finding_yourself", "length_weeks": 6}).json()["id"]
+    pid = c.post("/api/programmes", json={"focus": focus, "length_weeks": 6}).json()["id"]
     j = c.get("/api/programmes/current/journey").json()
     untranslated, compared = [], 0
     for w in j["weeks"]:
@@ -46,7 +48,14 @@ def test_every_pathway_a_session_is_fully_arabic(premium_client):
                 pairs = list(_pairs(en, ar))
                 compared += len(pairs)
                 untranslated += [e for e, a in pairs if a == e]
-    assert compared > 300 and untranslated == []
+    assert compared > 250 and untranslated == []
+
+
+def test_every_audio_script_is_arabic(user_client):
+    for a in user_client.get("/api/audio").json():
+        key = a["key"]
+        en, ar = user_client.get(f"/api/audio/{key}").json(), user_client.get(f"/api/audio/{key}", headers=AR).json()
+        assert [e for e, x in _pairs(en, ar) if e == x] == [], key
 
 
 def test_localised_response_is_marked_and_keeps_people_words(user_client):

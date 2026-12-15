@@ -60,7 +60,7 @@ export default function Landing() {
 
         <section className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 md:grid-cols-2">
           <div>
-            <h2 className="mb-4 text-3xl text-ink">{tr("Clinical integrity, by design")}</h2>
+            <h2 className="mb-4 text-3xl text-ink">{tr("Honest and safe, by design")}</h2>
             <p className="leading-relaxed text-ink-soft">{tr("We only use screening questionnaires whose licences allow it, reproduced exactly as published. Every exercise links to its evidence, its limitations and when professional care is the better route. Specialised trauma therapies are explained, never imitated.")}</p>
           </div>
           <ul className="flex flex-col gap-4 text-ink-soft">

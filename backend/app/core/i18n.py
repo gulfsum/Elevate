@@ -54,8 +54,9 @@ def set_current(lang: str) -> contextvars.Token:
 def _tables() -> tuple[dict[str, str], list[tuple[re.Pattern, str, list[str]]]]:
     from app.i18n.ar import AR
     from app.i18n.ar_content import AR_CONTENT
+    from app.i18n.ar_content_bf import AR_CONTENT_BF
 
-    exact: dict[str, str] = {**AR, **AR_CONTENT}
+    exact: dict[str, str] = {**AR, **AR_CONTENT, **AR_CONTENT_BF}
     patterns = []
     for k, v in exact.items():
         names = re.findall(r"\{(\w+)\}", k)

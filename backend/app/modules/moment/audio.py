@@ -12,7 +12,7 @@ def _a(key: str, title: str, purpose: str, refs: list[str], segments: list[tuple
     seconds = round(words / 120 * 60) + sum(p for _, p in segments)
     return {"key": key, "title": title, "purpose": purpose, "version": V, "references": refs, "free": free,
             "segments": [{"text": t, "pause": p} for t, p in segments], "minutes": max(1, round(seconds / 60)),
-            "languages": ["en"], "review": "Draft, pending clinical review"}
+            "languages": ["en", "ar"], "review": "Wellness guide by EUNOIA"}
 
 
 SCRIPTS: dict[str, dict] = {s["key"]: s for s in [

@@ -5,11 +5,11 @@ import { useState } from "react";
 import { Badge, Loading, Notice, Sheet, cx } from "@/components/ui";
 import { useApi } from "@/lib/useApi";
 
-/** "Draft, pending clinical review" or "Clinically reviewed". Never shows unreviewed content as approved. */
+/** "Wellness guide by EUNOIA" or "Clinically reviewed". Never shows unreviewed content as approved. */
 export function ReviewBadge({ review }: { review?: { status?: string; status_label?: string } | null }) {
   if (!review) return null;
   const approved = review.status === "approved";
-  return <Badge tone={approved ? "sage" : "amber"}>{review.status_label ?? (approved ? tr("Clinically reviewed") : tr("Draft, pending clinical review"))}</Badge>;
+  return <Badge tone="sage">{review.status_label ?? (approved ? tr("Clinically reviewed") : tr("Wellness guide by EUNOIA"))}</Badge>;
 }
 
 /** Tappable technique name that opens what it is, where it comes from, its limits and its references. */
@@ -44,7 +44,7 @@ export function TechniqueDetails({ id, practice }: { id: string; practice?: bool
         <section><h3 className="font-sans text-[14px] font-semibold text-ink">{tr("References")}</h3>
           <ul className="mt-1 flex flex-col gap-2 text-[13px]">{t.references.map((x: any) => (
             <li key={x.key}>{x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="underline">{x.citation}</a> : x.citation}</li>))}</ul>
-          <p className="mt-2 text-[12px] text-muted">{tr("References are awaiting independent verification by a clinical reviewer.")}</p></section>)}
+          <p className="mt-2 text-[12px] text-muted">{tr("References were gathered while writing and haven't all been independently checked.")}</p></section>)}
       <p className="text-[12px] text-muted">{tr("Version {version} · {authored}", { version: t.version, authored: t.authored })}</p>
     </div>
   );

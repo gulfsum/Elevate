@@ -47,7 +47,7 @@ describe("Adaptive note", () => {
 describe("Review status", () => {
   it("never shows draft content as approved", () => {
     render(<ReviewBadge review={{ status: "pending_clinical_review" }} />);
-    expect(screen.getByText("Draft, pending clinical review")).toBeTruthy();
+    expect(screen.getByText("Wellness guide by EUNOIA")).toBeTruthy();
   });
 });
 

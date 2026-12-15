@@ -274,7 +274,7 @@ TECHNIQUES: dict[str, Technique] = {t.id: t for t in [
 ORIGIN_LABEL = {"evidence_supported": "Evidence-supported technique",
                 "evidence_informed": "Evidence-informed (self-guided form not yet trialled)",
                 "eunoia_created": "Created by EUNOIA (limited direct evidence)"}
-REVIEW_LABEL = {"pending_clinical_review": "Draft, pending clinical review", "approved": "Clinically reviewed",
+REVIEW_LABEL = {"pending_clinical_review": "Wellness guide by EUNOIA", "approved": "Clinically reviewed",
                 "withdrawn": "Withdrawn for revision", "draft": "Draft"}
 
 

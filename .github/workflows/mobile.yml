@@ -52,5 +52,7 @@ jobs:
         working-directory: frontend/ios/App
         run: |
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40
-          test ${PIPESTATUS[0]} -eq 0
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 && status=0 || status=$?
+          grep -E "error:|warning: .*Eunoia" build.log | head -40 || true
+          tail -20 build.log
+          exit $status

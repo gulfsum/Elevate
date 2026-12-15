@@ -57,6 +57,17 @@ private extension Color {
     static let powder = Color(red: 0.66, green: 0.77, blue: 0.84)
 }
 
+// iOS 17 draws widget backgrounds with containerBackground; iOS 16 needs a plain background with padding.
+private extension View {
+    @ViewBuilder func widgetBackground(_ color: Color) -> some View {
+        if #available(iOS 17.0, *) {
+            containerBackground(color, for: .widget)
+        } else {
+            padding().background(color)
+        }
+    }
+}
+
 struct ThoughtView: View {
     @Environment(\.widgetFamily) var family
     let entry: ThoughtEntry
@@ -74,7 +85,7 @@ struct ThoughtView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .environment(\.layoutDirection, entry.rtl ? .rightToLeft : .leftToRight)
-        .containerBackground(medium ? Color.forest : Color.ivory, for: .widget)
+        .widgetBackground(medium ? Color.forest : Color.ivory)
         .widgetURL(URL(string: "eunoia://dashboard"))
     }
 }

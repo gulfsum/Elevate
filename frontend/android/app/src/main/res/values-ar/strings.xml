@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_label">فكرة لليوم</string>
+    <string name="widget_description">فكرة اليوم من EUNOIA. تظهر الفكرة فقط، ولا يظهر أبدًا أي شيء كتبته.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome notification icon: a small leaf. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M19,4C11,4 5,8 5,15c0,2 0.7,3.6 1.7,4.6L5,21.3 6.3,22.6 8.1,20.8C9.2,21.6 10.6,22 12,22c6,0 8,-7 7,-18zM12,20c-1,0 -2,-0.3 -2.8,-0.8C10.6,16 13,13.4 16,12c-3.6,0.6 -6.6,3 -8.2,6.2C7.3,17.4 7,16.3 7,15c0,-5.3 4.3,-8.6 10.1,-9C17.6,14 15.4,20 12,20z" />
+</vector>

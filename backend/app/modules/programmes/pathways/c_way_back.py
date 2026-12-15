@@ -1,0 +1,237 @@
+"""Pathway C: Finding Your Way Back. Behavioural-activation-informed wellbeing support, not depression treatment.
+Draft, pending clinical review."""
+from app.modules.programmes.pathways.model import Outside, Pathway, Session
+
+PATHWAY = Pathway(
+    key="finding_way_back", letter="C", name="Finding Your Way Back",
+    short="Reconnecting with everyday life",
+    objective="Over six weeks, understand how low energy and doing less feed each other, rediscover activities that bring "
+              "pleasure, connection or achievement, and rebuild a steadier daily rhythm, one small step at a time.",
+    for_whom="Anyone who has been feeling flat, low in energy or less interested in things lately.",
+    expect="One core session a week (10 to 15 minutes), one small real-world activity, and a short weekly reflection.",
+    boundary="This is wellbeing support, not treatment for depression. If you've felt low most days for two weeks or more, "
+             "or you're finding it hard to manage daily life, please speak to a doctor or mental health professional. "
+             "Effective treatments are available.",
+    professional_note="If low mood has lasted most days for two weeks or more, a doctor can help. This pathway can sit "
+                      "alongside professional care, not replace it.",
+    sessions=[
+        Session(
+            id="C.1", week=1, title="How doing less and feeling low feed each other",
+            objective="Understand the link between activity and mood, and notice it in one ordinary day.",
+            intro="When we feel low, we naturally do less. This week is about understanding why that can keep us stuck.",
+            learn=["The low mood cycle", "Why rest doesn't always restore", "How to notice your own pattern"],
+            understand="When energy and mood drop, it makes sense to cut back: skipping plans, staying in, leaving tasks. In "
+                       "the short term this can feel like relief. Over time, though, we lose the things that used to give us "
+                       "pleasure, connection and a sense of achievement, so mood drops further, and we do even less. This "
+                       "isn't laziness or weakness; it's a very human cycle. The good news is that it can turn the other way: "
+                       "small actions can gradually lift mood, even before motivation returns.",
+            recognize="The cycle often looks like waiting to feel like it before doing things, a growing pile of put-off "
+                      "tasks, and days that blur together.",
+            examples=["Not replying to friends because 'I'll be rubbish company', then feeling more alone.",
+                      "Spending the weekend in bed and feeling more tired on Monday.",
+                      "Dropping a hobby because 'I can't be bothered', then missing it."],
+            recognize_prompt="Does any part of this cycle feel familiar?",
+            technique="behavioural_activation",
+            how="The first step is simply noticing. For one day, jot down roughly what you do in each part of the day and give "
+                "your mood a number from 0 to 10. You're looking for patterns, not judging yourself.",
+            practice=["Think about yesterday, or today so far.",
+                      "Write down roughly what you did in the morning, afternoon and evening.",
+                      "Next to each, rate your mood from 0 (very low) to 10 (very good).",
+                      "Circle any moment where your mood was even slightly better. What were you doing?"],
+            minutes=10,
+            short=["Think about yesterday.",
+                   "Write one moment your mood was slightly better.",
+                   "Note what you were doing then."],
+            apply="On one day this week, notice what you're doing when your mood lifts even a little. A single note is enough.",
+            reflect="What did you notice about when your mood was slightly better?",
+            carry="Small changes in what you do can lead to small changes in how you feel.",
+            closing="Thank you for being honest with yourself. Noticing is a real first step.",
+            outside=Outside("Notice one good-enough moment",
+                            "Today, notice one moment that felt even slightly better than the rest, and what you were doing.",
+                            "These small moments are clues to what might help.",
+                            "What was the moment?"),
+            review_lead="What did you notice about your mood and what you were doing this week?",
+        ),
+        Session(
+            id="C.2", week=2, title="What used to matter",
+            objective="Make a list of activities that bring pleasure, connection or a sense of achievement.",
+            intro="This week you'll gather ideas: things that used to matter, or might matter again.",
+            learn=["Three kinds of helpful activity", "How to make activities small enough", "Starting from your own life"],
+            understand="Activities that tend to help mood fall into three groups: things that bring pleasure (music, a walk, "
+                       "cooking), things that bring connection (a message to a friend, praying with family, sitting with "
+                       "a pet), and things that bring a sense of achievement (tidying one drawer, paying a bill, finishing a "
+                       "small task). When mood is low, it helps to have a list ready, because thinking of ideas in the moment "
+                       "is hard.",
+            recognize="Look back at times you felt more like yourself. What were you doing? Who were you with?",
+            examples=["Pleasure: sitting in the sun with a coffee.",
+                      "Connection: a voice note to a cousin.",
+                      "Achievement: sorting the laundry."],
+            recognize_prompt="What's one thing you used to enjoy that you've stopped doing?",
+            technique="behavioural_activation",
+            how="Write a list under three headings: pleasure, connection, achievement. Include tiny versions of things, "
+                "because 'go to the gym' may feel impossible but 'walk to the end of the street' may not.",
+            practice=["Write three headings: Pleasure, Connection, Achievement.",
+                      "Under each, list two or three activities that used to help, or might.",
+                      "Next to any that feel too big, write a much smaller version.",
+                      "Star one from the list that feels possible this week."],
+            minutes=12,
+            short=["Write one activity for pleasure, one for connection, one for achievement.",
+                   "Make each one smaller.",
+                   "Star one to try this week."],
+            apply="Keep your list somewhere easy to find. You'll use it next week.",
+            reflect="Which activity on your list feels most like 'you'?",
+            carry="You don't need to feel like it to start. Small is enough.",
+            closing="Your list doesn't need to be perfect. You can add to it any time.",
+            outside=Outside("Try one starred activity",
+                            "Do the activity you starred, in its smallest version.",
+                            "Doing it once tells you more than thinking about it.",
+                            "How did your mood compare before and after, even slightly?"),
+            review_lead="Which kind of activity seems to help you most: pleasure, connection or achievement?",
+        ),
+        Session(
+            id="C.3", week=3, title="Start smaller than feels necessary",
+            objective="Schedule two small activities and notice their effect on your mood.",
+            intro="Plans work better when they're specific and small. This week you'll schedule activities rather than wait "
+                  "for the right moment.",
+            learn=["Why scheduling works better than waiting", "How to make a step small enough", "Rating mood before and after"],
+            understand="When mood is low, motivation tends to come after action, not before. Waiting until you 'feel like it' "
+                       "can mean waiting a long time. Scheduling a specific activity at a specific time takes the decision "
+                       "out of the moment. Making it smaller than seems necessary makes it far more likely to happen. A "
+                       "completed small step is worth much more than an abandoned big one.",
+            recognize="A step is probably too big if you feel dread thinking about it, or keep putting it off.",
+            examples=["Too big: 'Clean the flat.' Small enough: 'Wash the mugs by the sink.'",
+                      "Too big: 'Get fit.' Small enough: 'Walk for five minutes after lunch on Tuesday.'",
+                      "Too big: 'Reconnect with friends.' Small enough: 'Send Sara one message tonight.'"],
+            recognize_prompt="What's one step you've been putting off that could be made smaller?",
+            technique="behavioural_activation",
+            how="Choose two activities from your list. For each, decide exactly what, when and where. Before you do it, rate "
+                "your mood from 0 to 10. Afterwards, rate it again. The point isn't a big jump; any small shift, or simply "
+                "doing it, counts.",
+            practice=["Pick two activities from your list.",
+                      "Make each one smaller than feels necessary.",
+                      "For each, decide the day, time and place.",
+                      "Plan to rate your mood before and after, from 0 to 10."],
+            minutes=10,
+            short=["Pick one activity.",
+                   "Make it smaller.",
+                   "Decide exactly when you'll do it."],
+            apply="Do your two scheduled activities this week, and note your mood before and after.",
+            reflect="What happened to your mood after an activity, even slightly?",
+            carry="Motivation often follows action. Start small and let it catch up.",
+            closing="If a plan doesn't happen, that's information, not failure. Make the next one smaller.",
+            outside=Outside("Your scheduled step",
+                            "Do one of the activities you scheduled, at the time you planned.",
+                            "Following through on a plan, however small, rebuilds trust in yourself.",
+                            "How was your mood before and after?"),
+            review_lead="Which scheduled activity made the biggest difference, even a small one?",
+        ),
+        Session(
+            id="C.4", week=4, title="When motivation doesn't show up",
+            objective="Plan for the obstacles that get in the way of small steps.",
+            intro="Some days, even small steps feel impossible. This week you'll plan for those days.",
+            learn=["Common obstacles to action", "Planning around them in advance", "Being kind when plans don't happen"],
+            understand="Obstacles are normal: tiredness, bad weather, a thought like 'what's the point?', or other people's "
+                       "needs. Planning ahead for the most likely obstacle makes it easier to keep going. And when a plan "
+                       "doesn't happen, being harsh with yourself usually makes the next step harder. Kindness and a smaller "
+                       "plan work better.",
+            recognize="Obstacles often sound like thoughts: 'I'll do it tomorrow', 'it won't make any difference', 'I'm too tired'.",
+            examples=["Obstacle: 'too tired after work.' Plan: do the walk at lunchtime instead.",
+                      "Obstacle: 'it won't help.' Plan: do it as an experiment and rate mood after.",
+                      "Obstacle: rain. Plan: an indoor version, like stretching to one song."],
+            recognize_prompt="What obstacle gets in your way most often?",
+            technique="behavioural_activation",
+            how="For each planned activity, write the most likely obstacle and an 'if-then' plan: 'If I'm too tired, then I'll "
+                "do the two-minute version.' Having the plan ready means you don't have to decide in the moment.",
+            practice=["Choose one activity you plan to do this week.",
+                      "Write the obstacle most likely to get in the way.",
+                      "Write an if-then plan: 'If ... happens, then I'll ...'",
+                      "Write a kind sentence to say to yourself if it doesn't happen."],
+            minutes=10,
+            short=["Name your most likely obstacle.",
+                   "Write: 'If ... then I'll ...'",
+                   "Write one kind sentence for if it doesn't happen."],
+            apply="Use one if-then plan this week. Notice whether having it ready made a difference.",
+            reflect="What helped you keep going when motivation was low?",
+            carry="Having a plan for hard days is part of the plan.",
+            closing="Every small step counts, especially on days it was hard to take.",
+            outside=Outside("Beat one obstacle",
+                            "Use your if-then plan once today, or choose the two-minute version of an activity.",
+                            "Getting past one obstacle shows you it's possible.",
+                            "What obstacle came up, and what did you do?"),
+            review_lead="What got in the way this week, and what helped you around it?",
+        ),
+        Session(
+            id="C.5", week=5, title="Rhythm: sleep, meals and daylight",
+            objective="Anchor a steadier daily rhythm.",
+            intro="Our bodies like rhythm. This week you'll set a few anchors for your day.",
+            learn=["Why routine supports mood and energy", "Three anchors for your day", "Gentle changes that last"],
+            understand="When mood is low, routines often slip: waking at different times, skipping meals, staying indoors. "
+                       "Irregular days can leave us more tired and flatter. A few regular anchors, such as getting up at a "
+                       "similar time, eating at regular times, getting some daylight, and winding down before bed, can make "
+                       "days feel steadier. It's about rhythm, not strict rules.",
+            recognize="Signs your rhythm has slipped: very different wake times, meals skipped or grazing, rarely going outside.",
+            examples=["Getting up at 7 on weekdays and noon at weekends.",
+                      "Only eating once a day, late at night.",
+                      "Not going outside for several days."],
+            recognize_prompt="Which part of your daily rhythm has slipped most?",
+            technique="routine_rhythm",
+            how="Choose three anchors: a regular wake time, one regular meal time, and a short time outdoors or by a window in "
+                "daylight. Keep them roughly the same every day, including weekends, for one week.",
+            practice=["Choose a wake time you can keep most days, within about half an hour.",
+                      "Choose one meal you'll have at a regular time.",
+                      "Choose a moment for daylight: a short walk or sitting by a window.",
+                      "Write your three anchors down."],
+            minutes=10,
+            short=["Choose one wake time.",
+                   "Choose one regular meal.",
+                   "Choose one moment of daylight."],
+            apply="Keep your three anchors on most days this week, including at least one weekend day.",
+            reflect="Which anchor felt most helpful?",
+            carry="A steady rhythm gives your mood something to rest on.",
+            closing="If sleep problems carry on for weeks, it's worth talking to a doctor; there are effective treatments.",
+            outside=Outside("Morning daylight",
+                            "Spend five to ten minutes outside or by a window within an hour or two of waking.",
+                            "Daylight is one of the simplest anchors for the day.",
+                            "How did the rest of the day feel?"),
+            review_lead="Which anchor did you keep most days, and how did it feel?",
+        ),
+        Session(
+            id="C.6", week=6, title="Staying on the way back",
+            objective="Bring together what helps and plan for harder days.",
+            intro="In this last core session, you'll put what you've learned into a plan you can keep using.",
+            learn=["What has helped you", "Your early signs", "Your personal plan for staying well"],
+            understand="Mood naturally goes up and down. The cycle of doing less and feeling worse can start again, often "
+                       "quietly. Knowing your early signs and the activities that help means you can act sooner. Your plan "
+                       "also includes when to ask for professional help, because sometimes more support is needed, and "
+                       "that's a strength.",
+            recognize="Early signs might include cancelling plans, sleeping much more or less, or dropping your anchors.",
+            examples=["Skipping two walks in a row.",
+                      "Not replying to messages for days.",
+                      "Lying in bed late every morning again."],
+            recognize_prompt="What would be your earliest sign of slipping back?",
+            technique="maintenance_planning",
+            how="Your plan lists the activities that help most, your rhythm anchors, your early signs, what you'll do when "
+                "you notice them, who you can tell, and when you'll see a doctor.",
+            practice=["List your three most helpful activities.",
+                      "Write your rhythm anchors.",
+                      "Write two early signs of slipping back.",
+                      "For each, write what you'll do.",
+                      "Note when you'd speak to a doctor, for example 'if I feel low most days for two weeks'.",
+                      "Open 'My plan for staying well' to save it."],
+            minutes=15,
+            short=["Name your most helpful activity.",
+                   "Name one early sign.",
+                   "Write what you'll do when you notice it."],
+            apply="Keep one helpful activity and one anchor going this week on your own.",
+            reflect="What do you want to remember from these six weeks?",
+            carry="You found your way back once. Your plan shows you the path.",
+            closing="Thank you for every small step. Your plan is yours to keep.",
+            outside=Outside("Plan your next good week",
+                            "Schedule two activities from your list for next week, with no reminder from EUNOIA.",
+                            "Planning on your own is how the habit becomes yours.",
+                            "What did you schedule?"),
+            review_lead="Looking back over six weeks, what has helped you reconnect with everyday life?",
+        ),
+    ],
+    techniques=["behavioural_activation", "routine_rhythm", "maintenance_planning"],
+)

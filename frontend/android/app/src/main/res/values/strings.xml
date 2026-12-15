@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EUNOIA</string>
+    <string name="title_activity_main">EUNOIA</string>
+    <string name="package_name">com.elevateproject.eunoia</string>
+    <string name="custom_url_scheme">com.elevateproject.eunoia</string>
+    <string name="widget_label">A thought for today</string>
+    <string name="widget_description">Today\'s Daily Thought from EUNOIA. Only the thought is shown, never anything you wrote.</string>
+</resources>

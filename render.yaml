@@ -1,0 +1,97 @@
+# EUNOIA on Render: one click creates the API, the website, the database, Redis and the nightly clean-up job.
+# Dashboard > Blueprints > New Blueprint Instance > pick this repository. You'll be asked for the values marked
+# sync: false (see docs/LAUNCH.md for where each one comes from). Region: Frankfurt (closest Render region to the UAE).
+# Paid instance types are used because migrations run before each deploy and the database needs backups.
+
+databases:
+  - name: eunoia-db
+    region: frankfurt
+    plan: 0.1c-256mb            # paid: point-in-time recovery (3 days on Hobby, 7 on Pro) and daily logical backups
+    postgresMajorVersion: "16"
+    databaseName: eunoia
+    user: eunoia
+    ipAllowList: []             # private network only
+
+services:
+  - type: keyvalue
+    name: eunoia-redis
+    region: frankfurt
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
+
+  - type: web
+    name: eunoia-api
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    preDeployCommand: alembic upgrade head && python -m app.cli seed
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - { key: ENVIRONMENT, value: production }
+      - { key: DATABASE_URL, fromDatabase: { name: eunoia-db, property: connectionString } }
+      - { key: REDIS_URL, fromService: { type: keyvalue, name: eunoia-redis, property: connectionString } }
+      - { key: JWT_SECRET, generateValue: true }
+      - key: FIELD_ENCRYPTION_KEYS   # make one with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+        sync: false                  # and keep a copy somewhere safe: without it, encrypted data can't be read
+      - { key: COOKIE_SECURE, value: "true" }
+      - key: APP_BASE_URL            # e.g. https://app.yourdomain.com
+        sync: false
+      - key: API_CORS_ORIGINS        # the website plus the phone apps
+        sync: false                  # e.g. ["https://app.yourdomain.com","capacitor://localhost","https://localhost"]
+      # AI companion
+      - { key: LLM_PROVIDER, value: anthropic }
+      - { key: ANTHROPIC_MODEL, value: claude-opus-5-5 }
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Invite-only beta
+      - key: BETA_INVITE_CODES       # comma-separated, e.g. CALM2027,FRIENDS
+        sync: false
+      - { key: BETA_PREMIUM, value: "true" }
+      - { key: PAYMENTS_PROVIDER, value: none }   # switch to stripe for paid web plans after the beta
+      - { key: CONTENT_REQUIRE_APPROVAL, value: "false" }
+      - { key: FEATURE_TWIN, value: "false" }
+      # Phone purchases (Apple / Google via RevenueCat). Leave empty during a free beta.
+      - key: REVENUECAT_WEBHOOK_AUTH
+        sync: false
+      # Error monitoring (optional but recommended)
+      - key: SENTRY_DSN
+        sync: false
+
+  - type: web
+    name: eunoia-web
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb
+    rootDir: frontend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - { key: API_HOSTPORT, fromService: { type: web, name: eunoia-api, property: hostport } }
+      - key: NEXT_PUBLIC_SUPPORT_EMAIL
+        sync: false
+
+  - type: cron
+    name: eunoia-purge
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    schedule: "30 23 * * *"      # 03:30 in Dubai
+    dockerCommand: python -m app.cli purge
+    envVars:
+      - { key: ENVIRONMENT, value: production }
+      - { key: DATABASE_URL, fromDatabase: { name: eunoia-db, property: connectionString } }
+      - { key: JWT_SECRET, fromService: { type: web, name: eunoia-api, envVarKey: JWT_SECRET } }
+      - { key: FIELD_ENCRYPTION_KEYS, fromService: { type: web, name: eunoia-api, envVarKey: FIELD_ENCRYPTION_KEYS } }
+      - { key: COOKIE_SECURE, value: "true" }
+      - { key: LLM_PROVIDER, value: disabled }
+      - { key: PAYMENTS_PROVIDER, value: none }

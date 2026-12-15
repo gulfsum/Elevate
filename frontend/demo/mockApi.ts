@@ -4,6 +4,7 @@
  * Writes are kept in memory for the session; nothing leaves the browser.
  */
 import fx from "./fixtures.json";
+import { getLocale } from "@/lib/i18n";
 
 const F: any = structuredClone(fx);
 const G: Record<string, any> = Object.fromEntries(Object.entries(F.gets).map(([k, v]: any) => [k, v.body]));
@@ -25,9 +26,12 @@ const B = `(?:(?<=${W})(?!${W})|(?<!${W})(?=${W}))`;
 const toJs = (p: string) => new RegExp(p.replace(/\\b/g, B), "giu");
 const RULES: [string, string, RegExp[]][] = F.detector.rules.map(([c, l, ps]: any) => [c, l, ps.map(toJs)]);
 const NEG = new RegExp(F.detector.negation.replace(/\\b/g, B), "iu");
+// Same as backend detector._normalise_ar: strip harakat/tatweel, unify alef, ya, ta marbuta, hamza seats.
+const normAr = (s: string) => s.replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي")
+  .replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي");
 function detect(text?: string | null) {
   if (!text) return null;
-  const t = text.replace(/[’‘]/g, "'").replace(/\s+/g, " ");
+  const t = normAr(text.replace(/[’‘]/g, "'").replace(/\s+/g, " "));
   let level = "none";
   for (const [, lvl, pats] of RULES)
     for (const p of pats)
@@ -37,6 +41,38 @@ function detect(text?: string | null) {
       }
   return level === "none" ? null : F.safety[level];
 }
+
+// ---------- Arabic (ported from backend app/core/i18n.py, same dictionaries) ----------
+const AR_EXACT: Record<string, string> = F.i18n.exact;
+const AR_PATTERNS: [RegExp, string, string[]][] = Object.entries(AR_EXACT).flatMap(([k, v]) => {
+  const names = [...k.matchAll(/\{(\w+)\}/g)].map((x) => x[1]);
+  if (!names.length) return [];
+  let rx = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const n of names) rx = rx.replace(`\\{${n}\\}`, `(?<${n}>[\\s\\S]+?)`);
+  return [[new RegExp(`^${rx}$`), v, names] as [RegExp, string, string[]]];
+}).sort((x, y) => y[2].length - x[2].length);   // most specific first, as on the server
+const AR_SKIP = new Set<string>(F.i18n.skip);
+function trAr(text: string): string {
+  if (!text) return text;
+  const hit = AR_EXACT[text];
+  if (hit !== undefined) return hit;
+  for (const [rx, out, names] of AR_PATTERNS) {
+    const m = text.match(rx);
+    if (m) return names.reduce((o, n) => o.replace(`{${n}}`, trAr(m.groups![n])), out);
+  }
+  return text;
+}
+function localise(o: any): any {
+  if (typeof o === "string") return trAr(o);
+  if (Array.isArray(o)) return o.map(localise);
+  if (o && typeof o === "object") {
+    if (EN_THOUGHT && o.id === EN_THOUGHT.id && "text" in o && !("favourite_at" in o)) return { ...F.ar.thought, favourite: o.favourite };
+    return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, AR_SKIP.has(k) ? v : localise(v)]));
+  }
+  return o;
+}
+const EN_THOUGHT = F.gets["/thoughts/today"]?.body;
+const wantsArabic = (p: string) => getLocale() === "ar" && F.i18n.paths.some((x: string) => p.startsWith(x));
 
 // ---------- assessments ----------
 const defn = (k: string) => F.instruments[k] || F.reflective[k];
@@ -122,6 +158,8 @@ function recomputeToday() {
 
 // ---------- companion sample replies (clearly labelled as a preview in the UI) ----------
 function sampleReply(text: string) {
+  if (/[\u0600-\u06FF]/.test(text))
+    return "شكرًا لأنك شاركتني هذا. أنا هنا لأساعدك على التفكير فيه بهدوء، من دون أي حكم. ما الجزء الأهم بالنسبة لك الآن؟";
   const t = text.toLowerCase();
   if (/sleep|night|switch off|bed/.test(t))
     return "That replaying loop at night is exhausting, and it's very common when something felt unfinished. One thing that sometimes helps is giving the thoughts a place to go before bed: a few lines on paper about what happened and what, if anything, you want to do about it tomorrow. Then, when it comes back, you can remind yourself it's written down. What part of it keeps pulling you back?";
@@ -193,6 +231,7 @@ function addReflection(week: number, a: Record<string, any>) {
 let anotherIdx = -1;
 let SAVED_JOURNEY: any = null, SAVED_CURRENT: any = null;
 // Someone who signs up in the preview starts fresh: no programme yet, their own name, and a clean first week if they start one.
+let PERSONAL: any = null;
 function startFresh(name: string) {
   const J = G["/programmes/current/journey"];
   if (J) {
@@ -210,7 +249,8 @@ function startFresh(name: string) {
   G["/programmes/current/journey"] = null; G["/programmes/current"] = null;
   for (const t of [G["/today"], ...Object.values(F.after ?? {}).map((v: any) => v["/today"])]) {
     if (!t) continue;
-    t.name = name; t.programme = { state: "none" }; t.letter = null; t.wrapped = null;
+    t.name = name; t.programme = { state: "none" }; t.letter = null; t.wrapped = null; t.comfort = null;
+    if (t.journey) t.journey = { ...t.journey, day: 1, new_today: null };   // a new person is on day 1
   }
   if (G["/today"]) G["/today"].checkin = null;
   // A new person sees an empty, private space: none of the sample person's history.
@@ -226,6 +266,9 @@ function startFresh(name: string) {
   if (G["/support-circle"]) G["/support-circle"].contacts = [];
   if (G["/plan"]) G["/plan"] = { ...G["/plan"], data: {}, updated_at: null, suggestions: { exercises: [], people: [] } };
   G["/reflections/weekly"] = [];
+  // ...and an empty Comfort List (the sample person's places and films are theirs).
+  if (G["/comfort"]) G["/comfort"] = { ...G["/comfort"], items: [] };
+  G["/comfort/suggestion"] = null;
   if (SAVED_JOURNEY) { SAVED_JOURNEY.adaptive = { action: "continue", variant: "full", message: null }; }
 }
 function sessionInfo(week: number, day: number) {
@@ -277,6 +320,7 @@ function handle(method: string, path: string, body: any): any {
 
   if (p === "/auth/me") return user;
   if (p === "/users/onboarding") {
+    PERSONAL = { focus_areas: body.current_challenges ?? [], daily_minutes: body.daily_minutes ?? null, checkin_time: null };
     user = { ...user, display_name: body.display_name, onboarding_completed: true }; G["/users/me"] = { ...G["/users/me"], ...body, ...user };
     startFresh(body.display_name);
     G["/users/me"].consents = { ...G["/users/me"].consents, ai_processing: !!body.consent_ai_processing, research_and_model_training: false, email_reminders: false };
@@ -423,6 +467,7 @@ function handle(method: string, path: string, body: any): any {
     recomputeJourney();
     return SAVED_CURRENT;
   }
+  if (p === "/thoughts/another" && getLocale() === "ar") { anotherIdx = (anotherIdx + 1) % F.ar.another.length; return F.ar.another[anotherIdx]; }
   if (p === "/thoughts/another") { anotherIdx = (anotherIdx + 1) % (F.another?.length || 1); return F.another[anotherIdx]; }
 
   // ---- Program: sessions (one step per screen), saved progress, completion ----
@@ -464,9 +509,10 @@ function handle(method: string, path: string, body: any): any {
   // ---- Today: one-tap check-in (responses recorded for each feeling) ----
   if (p === "/mood/quick") {
     const f = F.quick?.[body.feeling] ? body.feeling : "okay";
-    const keep = { letter: G["/today"]?.letter, wrapped: G["/today"]?.wrapped };
+    const keep = { letter: G["/today"]?.letter, wrapped: G["/today"]?.wrapped, personal: G["/today"]?.personal };
     for (const [k, v] of Object.entries(F.after[f])) G[k] = structuredClone(v);
     Object.assign(G["/today"], keep);
+    if (PERSONAL) { G["/comfort/suggestion"] = null; G["/today"].comfort = null; }   // a new person has no Comfort List yet
     return { ...F.quick[f], safety: detect(body.note) };
   }
   mm = m(/^\/thoughts\/([^/]+)\/favourite$/);
@@ -493,7 +539,9 @@ function handle(method: string, path: string, body: any): any {
   if (p === "/users/me/preferences" && method === "PUT") {
     const cur = G[p] || {};
     for (const [k, v] of Object.entries(body)) cur[k] = v && typeof v === "object" && !Array.isArray(v) ? { ...cur[k], ...v } : v;
-    G[p] = cur; return { preferences: cur };
+    G[p] = cur;
+    if (PERSONAL && cur.notifications) PERSONAL.checkin_time = cur.notifications.enabled && cur.notifications.checkin_reminder ? cur.notifications.checkin_time ?? "20:30" : null;
+    return { preferences: cur };
   }
 
   // ---- Your Soundtrack ----
@@ -720,6 +768,13 @@ function handle(method: string, path: string, body: any): any {
   }
 
   if (method === "GET" && (STATUS[p] ?? 200) >= 400) throw new HttpError(STATUS[p], G[p]?.detail ?? "Not available.");
+  if (method === "GET" && p === "/today" && PERSONAL) {
+    G["/today"].personal = PERSONAL;
+    // Same rule as the server: about 5 minutes a day -> offer the shorter version of the next core session.
+    const pr = G["/today"].programme;
+    if (pr?.state === "next" && pr.session?.type === "Core session" && (PERSONAL.daily_minutes ?? 15) <= 5 && [undefined, null, "continue"].includes(pr.adaptive?.action))
+      pr.adaptive = { ...(pr.adaptive ?? {}), action: "offer_short", variant: "short", message: "You said you have about 5 minutes on most days, so here's the shorter version." };
+  }
   if (method === "GET" && p in G) return q.toString() && `${p}?${qs}` in G ? G[`${p}?${qs}`] : G[p];
   if (method === "GET") throw new HttpError(404, "Not available in the preview.");
   return { ok: true };
@@ -734,7 +789,8 @@ export function installMockApi() {
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     await new Promise((r) => setTimeout(r, 120));
     try {
-      const data = structuredClone(handle(method, url.slice(4), body));
+      let data = structuredClone(handle(method, url.slice(4), body));
+      if (wantsArabic(url.slice(4).split("?")[0])) data = localise(data);
       return new Response(JSON.stringify(data ?? null), { status: 200, headers: { "content-type": "application/json" } });
     } catch (e) {
       const status = e instanceof HttpError ? e.status : 500;

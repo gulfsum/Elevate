@@ -1,4 +1,5 @@
 "use client";
+import { t as tr } from "@/lib/i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -25,32 +26,32 @@ export default function Register() {
       setUser(u);
       router.replace("/onboarding");
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Couldn't create your account.");
+      setError(e instanceof ApiError ? e.message : tr("Couldn't create your account."));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <AuthLayout title="Create your space" subtitle="Private by default. You decide what to share.">
+    <AuthLayout title={tr("Create your space")} subtitle={tr("Private by default. You decide what to share.")}>
       <form onSubmit={submit} className="flex flex-col gap-5">
-        <Field label="What should we call you?" htmlFor="name" hint="A first name or nickname is fine.">
+        <Field label={tr("What should we call you?")} htmlFor="name" hint={tr("A first name or nickname is fine.")}>
           <Input id="name" required maxLength={80} value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
         </Field>
-        <Field label="Email" htmlFor="email"><Input id="email" type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-        <Field label="Password" htmlFor="password" hint="At least 10 characters, with upper and lower case letters and a number.">
+        <Field label={tr("Email")} htmlFor="email"><Input id="email" type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+        <Field label={tr("Password")} htmlFor="password" hint={tr("At least 10 characters, with upper and lower case letters and a number.")}>
           <Input id="password" type="password" autoComplete="new-password" required minLength={10} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </Field>
         <label className="flex gap-3 text-sm text-ink-soft">
           <input type="checkbox" className="mt-1" checked={terms} onChange={(e) => setTerms(e.target.checked)} required />
-          <span>I agree to the <Link href="/legal/terms" className="underline">Terms</Link> and <Link href="/legal/privacy" className="underline">Privacy Policy</Link>, and I am 18 or older.</span>
+          <span>{tr("I agree to the")}{" "}<Link href="/legal/terms" className="underline">{tr("Terms")}</Link>{" "}{tr("and")}{" "}<Link href="/legal/privacy" className="underline">{tr("Privacy Policy")}</Link>{tr(", and I am 18 or older.")}</span>
         </label>
         <label className="flex gap-3 text-sm text-ink-soft">
           <input type="checkbox" className="mt-1" checked={sensitive} onChange={(e) => setSensitive(e.target.checked)} required />
-          <span>I consent to EUNOIA storing wellbeing information I choose to share (such as check-ins and questionnaire answers) to provide the service. It is encrypted and never sold.</span>
+          <span>{tr("I consent to EUNOIA storing wellbeing information I choose to share (such as check-ins and questionnaire answers) to provide the service. It is encrypted and never sold.")}</span>
         </label>
         <ErrorText error={error} />
-        <Button type="submit" size="lg" loading={busy}>Create account</Button>
-        <p className="text-center text-sm text-muted">Already have an account? <Link href="/login" className="text-ink underline">Sign in</Link></p>
+        <Button type="submit" size="lg" loading={busy}>{tr("Create account")}</Button>
+        <p className="text-center text-sm text-muted">{tr("Already have an account?")}{" "}<Link href="/login" className="text-ink underline">{tr("Sign in")}</Link></p>
       </form>
     </AuthLayout>
   );

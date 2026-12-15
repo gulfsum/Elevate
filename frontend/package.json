@@ -13,12 +13,19 @@
     "build:demo": "vite build -c vite.demo.config.mts"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@fontsource/noto-naskh-arabic": "^5.3.1",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",

@@ -1,4 +1,5 @@
 "use client";
+import { t as tr } from "@/lib/i18n";
 import Link from "next/link";
 import { forwardRef, useEffect, useRef } from "react";
 
@@ -107,11 +108,11 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "sage
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <span role="status" aria-label="Loading" className={cx("inline-block animate-spin rounded-full border-2 border-current border-r-transparent", className || "h-5 w-5")} />;
+  return <span role="status" aria-label={tr("Loading")} className={cx("inline-block animate-spin rounded-full border-2 border-current border-r-transparent", className || "h-5 w-5")} />;
 }
 
 /** Quiet loading state: a few soft placeholder blocks rather than a long spinner. */
-export function Loading({ label = "Loading" }: { label?: string }) {
+export function Loading({ label = tr("Loading") }: { label?: string }) {
   return (
     <div className="flex flex-col gap-3 py-6" role="status" aria-live="polite">
       <span className="sr-only">{label}…</span>
@@ -138,12 +139,12 @@ export function ErrorText({ error }: { error: string | null | undefined }) {
 }
 
 /** When something couldn't load: say so plainly and offer one way forward. */
-export function ErrorState({ message = "We couldn't load this right now.", onRetry }: { message?: string; onRetry?: () => void }) {
+export function ErrorState({ message = tr("We couldn't load this right now."), onRetry }: { message?: string; onRetry?: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 rounded-[1.25rem] bg-beige px-6 py-10 text-center">
       <p className="text-[16px] text-ink">{message}</p>
-      <p className="text-[14px] text-muted">Your information is safe. Please check your connection and try again.</p>
-      {onRetry && <Button variant="secondary" size="sm" onClick={onRetry}>Try again</Button>}
+      <p className="text-[14px] text-muted">{tr("Your information is safe. Please check your connection and try again.")}</p>
+      {onRetry && <Button variant="secondary" size="sm" onClick={onRetry}>{tr("Try again")}</Button>}
     </div>
   );
 }
@@ -202,7 +203,7 @@ export function Disclosure({ summary, children, className, defaultOpen }: { summ
   return (
     <details className={cx("group rounded-2xl bg-surface", className)} open={defaultOpen}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-[15px] text-ink [&::-webkit-details-marker]:hidden">
-        <span>{summary}</span><span aria-hidden="true" className="text-muted transition-transform group-open:rotate-90">›</span>
+        <span>{summary}</span><span aria-hidden="true" className="rtl-flip text-muted transition-transform group-open:rotate-90">›</span>
       </summary>
       <div className="px-4 pb-4">{children}</div>
     </details>
@@ -225,13 +226,13 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-      <button aria-label="Close" className="absolute inset-0 bg-[#0d1712]/40" onClick={onClose} tabIndex={-1} />
+      <button aria-label={tr("Close")} className="absolute inset-0 bg-[#0d1712]/40" onClick={onClose} tabIndex={-1} />
       <div ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
         className="fade-in relative max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-[1.5rem] bg-background px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3 outline-none sm:rounded-[1.5rem]">
         <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-border-strong/50 sm:hidden" aria-hidden="true" />
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-sans text-[17px] font-semibold text-ink">{title}</h2>
-          <button onClick={onClose} className="min-h-11 rounded-full px-3 text-[15px] text-sage">Done</button>
+          <button onClick={onClose} className="min-h-11 rounded-full px-3 text-[15px] text-sage">{tr("Done")}</button>
         </div>
         {children}
       </div>

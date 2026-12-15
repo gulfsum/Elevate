@@ -10,6 +10,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app import models  # noqa: F401
+from app.core import i18n
 from app.main import app
 from app.modules.assessments.instruments import INSTRUMENTS
 from app.modules.assessments.reflective import REFLECTIVE
@@ -118,6 +119,16 @@ def main() -> None:
             cards[f"/wrapped/{mo}/card/{k}"] = c.get(f"/api/wrapped/{mo}/card/{k}").json()
         c.put(f"/api/wrapped/{mo}/share", json={"slides": []}, headers=H)
 
+    # Arabic: the app's own text is translated in the browser (src/locales/ar.ts); server-written text is translated by
+    # the same dictionaries the API middleware uses, exported below. Daily Thoughts in Arabic are their own content.
+    AR = {"accept-language": "ar"}
+    ar_today = c.get("/api/thoughts/today", headers=AR).json()
+    ar_another, seen = [], [ar_today["id"]]
+    for _ in range(8):
+        x = c.get("/api/thoughts/another?exclude=" + ",".join(seen), headers=AR).json()
+        seen.append(x["id"])
+        ar_another.append(x)
+
     quick, after = {}, {}
     for feeling in ("great", "okay", "not_great", "struggling", "good"):   # re-tapping updates the same check-in
         quick[feeling] = c.post("/api/mood/quick", json={"feeling": feeling, "tags": []}, headers=H).json()
@@ -129,7 +140,11 @@ def main() -> None:
         "instruments": {k: asdict(v) for k, v in INSTRUMENTS.items()},
         "reflective": {k: asdict(v) for k, v in REFLECTIVE.items()},
         "safety_check": SAFETY_CHECK, "disclaimer": DISCLAIMER, "safety": safety,
-        "detector": {"rules": detector.RULES, "negation": detector.NEGATION.pattern},
+        "detector": {"rules": [[c_, l_, [detector._normalise_ar(p) for p in ps]] for c_, l_, ps in detector.RULES],
+                     "negation": detector.NEGATION.pattern},
+        "i18n": {"exact": i18n._tables()[0], "paths": [p.removeprefix("/api") for p in i18n.LOCALISED_PATHS],
+                 "skip": sorted(i18n.USER_KEYS)},
+        "ar": {"thought": ar_today, "another": ar_another},
     }
     path = Path(__file__).resolve().parents[2] / "frontend" / "demo" / "fixtures.json"
     path.write_text(json.dumps(out, default=str))

@@ -32,7 +32,13 @@ def programme_card(db: Session, user: User) -> dict:
         upgrade = j.get("plan_limited") and not n and any(s["status"] == "upgrade" for w in j["weeks"] for s in w["sessions"])
         state = ("paused" if j["status"] == "paused" else "done_today" if j["done_today"] else "next" if n else
                  "upgrade" if upgrade else "week_done")
-        a = j.get("adaptive") or {}
+        a = dict(j.get("adaptive") or {})
+        # Someone who said they have about 5 minutes on most days gets the shorter version offered by default.
+        p = user.profile
+        if state == "next" and n and n.get("type") == "Core session" and p and (p.daily_minutes or 15) <= 5 \
+                and a.get("action") in (None, "continue"):
+            a.update(action="offer_short", variant="short",
+                     message="You said you have about 5 minutes on most days, so here's the shorter version.")
         return {"pathway": j.get("pathway", False),
                 "adaptive": {k: a.get(k) for k in ("action", "variant", "message", "offer_professional")} if a else None,"state": state, "programme_id": j["id"], "title": j["title"], "week": j["current_week"], "length_weeks": j["length_weeks"],
                 "percent": j["percent"], "completed_sessions": j["completed_sessions"], "total_sessions": j["total_sessions"],
@@ -78,5 +84,9 @@ def today(db: Session = Depends(get_db), user: User = Depends(get_current_user))
     return {"soundtrack": soundtrack_preview(db, user) if extras_on else None,
             "comfort": comfort_suggestion(db, user) if extras_on else None,
             "letter": letter_ready(db, user), "wrapped": wrapped_ready(db, user),"name": user.profile.display_name if user.profile else None,
+            # What the first run set up, so Home can show it (and how to change it) in the first days.
+            "personal": {"focus_areas": user.profile.current_challenges or [], "daily_minutes": user.profile.daily_minutes,
+                         "checkin_time": prefs.notifications.checkin_time
+                         if prefs.notifications.enabled and prefs.notifications.checkin_reminder else None} if user.profile else None,
             "programme": programme_card(db, user), "journey": j, "checkin": checkin,
             "thought": thought, "activity": activity, "exercise": exercise_for(db, user, e.feeling if e else None) if e else None}

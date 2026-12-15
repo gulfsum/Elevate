@@ -1,11 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, get } from "./api";
+import { useLocale } from "./i18n";
 
 export function useApi<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(!!path);
+  const locale = useLocale(); // fetch again when the language changes, so server-written text follows it
   const load = useCallback(async () => {
     if (!path) return;
     setLoading(true);
@@ -17,7 +19,8 @@ export function useApi<T>(path: string | null) {
     } finally {
       setLoading(false);
     }
-  }, [path]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, locale]);
   useEffect(() => {
     load();
   }, [load]);

@@ -204,7 +204,7 @@ def seed_eunoia(c, db, user) -> None:  # noqa: ANN001
 
     for day, key, rating in ((3, "watch_sunset", 5), (6, "morning_walk", 4), (10, "beach_visit", 5), (15, "new_cafe", 4), (19, "cook_new", 3), (24, "morning_walk", 5)):
         db.add(ActivityFeedback(user_id=user.id, activity_key=key, action="completed", rating=rating, created_at=nov(day)))
-    thoughts = db.query(Thought).limit(40).all()
+    thoughts = db.query(Thought).filter(Thought.language == "en").order_by(Thought.text).limit(40).all()
     for t, d in ((thoughts[3], 8), (thoughts[17], 21)):
         db.add(ThoughtFavourite(user_id=user.id, thought_id=t.id, created_at=nov(d)))
     g = db.query(Goal).filter_by(user_id=user.id).first()

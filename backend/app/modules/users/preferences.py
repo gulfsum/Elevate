@@ -12,7 +12,8 @@ class NotificationPrefs(BaseModel):
     daily_thought: bool = True
     checkin_reminder: bool = False
     activity_idea: bool = False
-    time: str = Field("09:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    time: str = Field("09:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")              # Daily Thought, mornings
+    checkin_time: str = Field("20:30", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")      # gentle check-in, evenings
     quiet_weekends: bool = False
 
 
@@ -46,7 +47,10 @@ def load(profile) -> Preferences:  # noqa: ANN001
 # Gentle notification copy. Never streaks, guilt or "falling behind".
 NOTIFICATION_MESSAGES = {
     "daily_thought": ["Your daily thought is waiting whenever you're ready.", "A little reminder: you deserve the same kindness you give others."],
-    "checkin_reminder": ["Good morning. Take today at your own pace.", "How are you, really? Check in whenever you like."],
+    "checkin_reminder": ["How was today, really? One tap is enough.", "A quiet moment for you, whenever you're ready.",
+                         "Before the day ends: how are you feeling?", "No need to do anything big. Just a gentle check-in.",
+                         "However today went, you're welcome here.", "Take a breath. How are you, right now?",
+                         "A soft end to the day: one tap to check in."],
     "activity_idea": ["Maybe today is a good day for a little fresh air.", "There's a small idea for you today, only if you'd like it."],
 }
 

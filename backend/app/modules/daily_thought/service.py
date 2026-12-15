@@ -4,7 +4,8 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modules.daily_thought.content import ORIGINAL
+from app.core import i18n
+from app.modules.daily_thought.content import ARABIC, ORIGINAL
 from app.modules.daily_thought.models import DailyThoughtShown, Thought, ThoughtFavourite
 
 NO_REPEAT_DAYS = 45
@@ -14,10 +15,12 @@ ORIGINAL_LABEL = "An original EUNOIA reflection"
 def seed(db: Session) -> int:
     existing = set(db.scalars(select(Thought.text)))
     n = 0
-    for text, category, tone in ORIGINAL:
-        if text not in existing:
-            db.add(Thought(text=text, category=category, tone=tone, attribution="original", source=ORIGINAL_LABEL))
-            n += 1
+    for lang, rows in (("en", ORIGINAL), ("ar", ARABIC)):
+        for text, category, tone in rows:
+            if text not in existing:
+                db.add(Thought(text=text, category=category, tone=tone, attribution="original", source=ORIGINAL_LABEL,
+                               language=lang))
+                n += 1
     db.commit()
     return n
 
@@ -39,11 +42,15 @@ def pick(candidates: list[Thought], recent_ids: set, user_id, day: date) -> Thou
 
 def today_for(db: Session, user, day: date | None = None) -> Thought | None:  # noqa: ANN001
     day = day or date.today()
+    lang = i18n.current()   # the language the app asked for (Accept-Language)
     shown = db.query(DailyThoughtShown).filter_by(user_id=user.id, shown_on=day).first()
-    if shown:
-        return db.get(Thought, shown.thought_id)
-    lang = user.profile.language if user.profile else "en"
     candidates = usable(db, lang) or usable(db, "en")
+    if shown:
+        t = db.get(Thought, shown.thought_id)
+        if t is None or t.language == lang or not candidates:
+            return t
+        # Switched language today: the same deterministic pick in the other language, so it stays stable all day.
+        return pick(candidates, set(), user.id, day)
     recent = {r.thought_id for r in db.query(DailyThoughtShown).filter(
         DailyThoughtShown.user_id == user.id, DailyThoughtShown.shown_on >= day - timedelta(days=NO_REPEAT_DAYS))}
     t = pick(candidates, recent, user.id, day)

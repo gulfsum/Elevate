@@ -4,6 +4,8 @@
  * - Native (Capacitor/static export): set NEXT_PUBLIC_API_URL and NEXT_PUBLIC_CLIENT=mobile; tokens are kept by
  *   `tokenStore`. Replace the default store with a Keychain/Keystore-backed plugin in the native shell.
  */
+import { getLocale } from "./i18n";
+
 export class ApiError extends Error {
   constructor(public status: number, message: string, public data?: unknown) {
     super(message);
@@ -57,7 +59,8 @@ async function refreshSession(): Promise<boolean> {
 }
 
 function headers(json: boolean): Record<string, string> {
-  const h: Record<string, string> = { "x-elevate-csrf": "1" };
+  // The server writes some content (Daily Thoughts, check-in replies, sessions), so it needs the language.
+  const h: Record<string, string> = { "x-elevate-csrf": "1", "accept-language": getLocale() };
   if (json) h["content-type"] = "application/json";
   if (MOBILE) {
     h["x-elevate-client"] = "mobile";

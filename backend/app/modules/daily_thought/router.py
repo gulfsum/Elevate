@@ -4,6 +4,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core import i18n
 from app.core.db import get_db
 from app.core.deps import get_current_user
 from app.modules.daily_thought import service
@@ -25,7 +26,8 @@ def today(db: Session = Depends(get_db), user: User = Depends(get_current_user))
 def another(exclude: str = "", db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Another thought on request. Uses the same vetted pool (attributed quotes must be verified)."""
     skip = {x for x in exclude.split(",")[:50] if x}
-    pool = [t for t in service.usable(db) if str(t.id) not in skip] or service.usable(db)
+    lang = i18n.current()
+    pool = [t for t in service.usable(db, lang) if str(t.id) not in skip] or service.usable(db, lang) or service.usable(db)
     if not pool:
         raise HTTPException(404, "No thought available.")
     import random

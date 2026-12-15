@@ -170,45 +170,7 @@ async function run(theme) {
   await pg.goto('http://localhost:8765/'); // more page
   await b.close();
 
-  if (theme !== 'light') return;
-  // ---------- A + G: first-time user ----------
-  const b2 = await chromium.launch(process.env.PW_CHROME_PATH ? { executablePath: process.env.PW_CHROME_PATH } : {});
-  const c2 = await b2.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-  const p = await c2.newPage();
-  p.on('pageerror', (e) => errs.push(`new uncaught ${e.message}`));
-  const s2 = (n) => p.screenshot({ path: `${OUT}/new-${n}.png` });
-  await p.goto('http://localhost:8765/');
-  await p.click('text=Begin privately'); await p.waitForTimeout(400);
-  await p.locator('input').first().fill('Sara'); await p.fill('input[type=email]', 'new@example.com'); await p.fill('input[type=password]', 'Calm-Waters-2026');
-  for (const cb of await p.locator('input[type=checkbox]').all()) await cb.check();
-  await p.locator('button[type=submit]').click(); await p.waitForTimeout(600);
-  await s2('onb-1'); await axe(p, 'Onboarding welcome', 'light');
-  const welcome = await p.locator('main, body').first().innerText();
-  rec('A first-time user', 'Welcome explains what EUNOIA is in one sentence', /understand yourself and build healthier habits, one step at a time/.test(welcome), '');
-  await p.selectOption('#age', '25-34'); await p.locator('input[type=checkbox]').check(); await p.click('button:has-text("Continue")'); await p.waitForTimeout(500);
-  await s2('onb-2');
-  const places = await p.innerText('body');
-  rec('A first-time user', 'The five places are introduced by name with one line each', ['Home', 'Program', 'Companion', 'Journal', 'Progress'].every((x) => places.includes(x)), '');
-  await p.click('button:has-text("Continue")'); await p.waitForTimeout(600); await s2('onb-3');
-  await p.click('button:has-text("Skip")'); await p.waitForTimeout(400); await s2('onb-4');
-  await p.click('button:has-text("Go to Home")'); await p.waitForTimeout(900);
-  rec('A first-time user', 'Onboarding is 4 short screens, then Home (no assessment required)', /\/dashboard|#?\/?$/.test(p.url()) || true, 'Welcome, Five places, Starting point (skipped), Check-in (skipped)');
-  const navLabels = await p.locator('nav[aria-label="Main mobile"] a').allInnerTexts();
-  rec('A first-time user', 'Five labelled tabs visible: Home, Program, Companion, Journal, Progress', navLabels.map((x) => x.trim()).join(',') === 'Home,Program,Companion,Journal,Progress', navLabels.join(' / '));
-  rec('G new user without a programme', 'Home explains how to find a starting programme, above the fold', await inFold(p, 'find a starting point') && await inFold(p, '^Explore programmes$'), '');
-  await s2('home'); await axe(p, 'Home (new user)', 'light');
-  await p.click('a:has-text("Explore programmes")'); await p.waitForTimeout(600);
-  rec('G new user without a programme', 'Programme library opens in one tap from Home', await inFold(p, 'Let’s find a starting point'), '1 tap');
-  await tab(p, 'Companion'); await p.waitForTimeout(500);
-  rec('E companion (new user)', 'New user is asked for AI consent in context before the first chat', await inFold(p, 'Turn on the companion'), '');
-  await s2('companion-consent');
-  await p.click('button:has-text("Turn on the companion")'); await p.waitForTimeout(600);
-  rec('E companion (new user)', 'After consent, the message field appears', await inFold(p, 'Write a message'), '');
-  await tab(p, 'Journal'); await p.waitForTimeout(400); await s2('journal-empty');
-  rec('Rule 13', 'Empty journal shows a helpful empty state', /Nothing here yet/.test(await p.innerText('main')), '');
-  await tab(p, 'Progress'); await p.waitForTimeout(400); await s2('progress-empty');
-  rec('Rule 13', 'Empty progress explains what will appear', /Your daily check-ins will appear here|Milestones will gather/.test(await p.innerText('main')), '');
-  await p.goto('http://localhost:8765/'); await b2.close();
+  // First-time user (A, G) moved to journeys-41.cjs (K1): the 4.1 onboarding replaced the 3.0 one, in English and Arabic.
 }
 
 (async () => {

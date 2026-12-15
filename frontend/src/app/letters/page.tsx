@@ -1,4 +1,5 @@
 "use client";
+import { t as tr } from "@/lib/i18n";
 import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { DarkCard } from "@/components/today";
@@ -34,34 +35,34 @@ function Inner() {
   return (
     <div className="flex flex-col gap-5 pb-8">
       <header className="rise pt-2">
-        <p className="text-[13px] font-medium text-muted">A letter to myself</p>
-        <h1 className="mt-1 text-[34px] leading-tight">Look how far you&apos;ve come.</h1>
+        <p className="text-[13px] font-medium text-muted">{tr("A letter to myself")}</p>
+        <h1 className="mt-1 text-[34px] leading-tight">{tr("Look how far you've come.")}</h1>
       </header>
       <section className="paper-light letter-in rounded-[1.4rem] bg-background p-6 text-ink">
-        <p className="text-[13px] font-medium text-muted">{ready?.generated ? "Ready for you" : "This month's letter"}</p>
-        <h2 className="mt-2 font-display text-[26px] leading-snug">Your letter for {label}</h2>
-        <p className="mt-2 text-sm text-muted">Written only from what you chose to share. Private to you, always.</p>
+        <p className="text-[13px] font-medium text-muted">{ready?.generated ? tr("Ready for you") : tr("This month's letter")}</p>
+        <h2 className="mt-2 font-display text-[26px] leading-snug">{tr("Your letter for {label}", { label: label })}</h2>
+        <p className="mt-2 text-sm text-muted">{tr("Written only from what you chose to share. Private to you, always.")}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           {d.archive.some((a: any) => a.month === d.suggested_month)
-            ? <Button onClick={() => open(d.suggested_month)}>Read my letter</Button>
-            : <Button loading={busy} onClick={() => write(d.suggested_month)}>Write my letter</Button>}
-          <Button variant="ghost" onClick={() => setChoose(true)}>Choose what&apos;s included</Button>
+            ? <Button onClick={() => open(d.suggested_month)}>{tr("Read my letter")}</Button>
+            : <Button loading={busy} onClick={() => write(d.suggested_month)}>{tr("Write my letter")}</Button>}
+          <Button variant="ghost" onClick={() => setChoose(true)}>{tr("Choose what's included")}</Button>
         </div>
         <ErrorText error={err} />
       </section>
       {d.archive.length > 0 && (
         <section>
-          <h2 className="mb-2 font-sans text-[17px] font-medium">Your letters</h2>
+          <h2 className="mb-2 font-sans text-[17px] font-medium">{tr("Your letters")}</h2>
           <ul className="divide-y divide-line overflow-hidden rounded-[1.25rem] bg-paper">
             {d.archive.map((a: any) => (
-              <li key={a.month}><button onClick={() => open(a.month)} className="flex w-full items-center justify-between px-5 py-4 text-left hover:bg-beige/50">
-                <span><span className="block font-display text-lg">{a.month_label}</span><span className="text-xs text-muted">{a.edited ? "Edited by you" : "Original"}{a.read ? "" : " · New"}</span></span>
-                <span aria-hidden="true" className="text-muted">›</span></button></li>
+              <li key={a.month}><button onClick={() => open(a.month)} className="flex w-full items-center justify-between px-5 py-4 text-start hover:bg-beige/50">
+                <span><span className="block font-display text-lg">{a.month_label}</span><span className="text-xs text-muted">{a.edited ? tr("Edited by you") : tr("Original")}{a.read ? "" : " · New"}</span></span>
+                <span aria-hidden="true" className="rtl-flip text-muted">›</span></button></li>
             ))}
           </ul>
         </section>
       )}
-      <button onClick={() => setConsent(true)} className="self-start text-sm text-muted underline">Sources and style</button>
+      <button onClick={() => setConsent(true)} className="self-start text-sm text-muted underline">{tr("Sources and style")}</button>
     </div>
   );
 }
@@ -73,12 +74,12 @@ function Consent({ d, onDone }: { d: any; onDone: () => void }) {
   return (
     <div className="flex flex-col gap-5 pb-8">
       <header className="pt-2">
-        <p className="text-[13px] font-medium text-muted">A letter to myself</p>
-        <h1 className="mt-1 text-[30px] leading-tight">Before we write anything</h1>
-        <p className="mt-2 text-ink-soft">Each month, EUNOIA can write you a private letter from things you recorded. You decide exactly what it may read. You can leave out single entries, edit the letter, export it or delete it. It&apos;s never shared.</p>
+        <p className="text-[13px] font-medium text-muted">{tr("A letter to myself")}</p>
+        <h1 className="mt-1 text-[30px] leading-tight">{tr("Before we write anything")}</h1>
+        <p className="mt-2 text-ink-soft">{tr("Each month, EUNOIA can write you a private letter from things you recorded. You decide exactly what it may read. You can leave out single entries, edit the letter, export it or delete it. It's never shared.")}</p>
       </header>
       <DarkCard>
-        <h2 className="font-sans text-[16px] font-medium">What may your letter use?</h2>
+        <h2 className="font-sans text-[16px] font-medium">{tr("What may your letter use?")}</h2>
         <ul className="mt-3 space-y-2">
           {Object.entries(d.sources).map(([k, v]: any) => (
             <li key={k}><label className="flex items-center justify-between gap-3 text-[15px]"><span>{v}</span>
@@ -87,13 +88,13 @@ function Consent({ d, onDone }: { d: any; onDone: () => void }) {
         </ul>
       </DarkCard>
       <section>
-        <h2 className="mb-2 font-sans text-[16px] font-medium">How should it sound?</h2>
+        <h2 className="mb-2 font-sans text-[16px] font-medium">{tr("How should it sound?")}</h2>
         <div className="flex flex-wrap gap-2">{Object.entries(d.styles).map(([k, v]: any) => <Chip key={k} selected={style === k} onClick={() => setStyle(k)}>{v}</Chip>)}</div>
       </section>
       <ErrorText error={err} />
       <div className="flex flex-wrap gap-3">
-        <Button onClick={async () => { try { await put("/letters/permission", { consent: true, sources: src, style }); onDone(); } catch (e: any) { setErr(e.message); } }}>I&apos;m happy with this</Button>
-        {d.permission.enabled && <Button variant="ghost" onClick={async () => { if (confirm("Turn off letters and delete all of them?")) { await post("/letters/permission/revoke", { delete_letters: true }); onDone(); } }}>Turn off and delete letters</Button>}
+        <Button onClick={async () => { try { await put("/letters/permission", { consent: true, sources: src, style }); onDone(); } catch (e: any) { setErr(e.message); } }}>{tr("I'm happy with this")}</Button>
+        {d.permission.enabled && <Button variant="ghost" onClick={async () => { if (confirm(tr("Turn off letters and delete all of them?"))) { await post("/letters/permission/revoke", { delete_letters: true }); onDone(); } }}>{tr("Turn off and delete letters")}</Button>}
       </div>
     </div>
   );
@@ -104,10 +105,10 @@ function Choose({ month, onDone }: { month: string; onDone: () => void }) {
   if (!c.data) return <Loading />;
   return (
     <div className="flex flex-col gap-4 pb-8">
-      <button onClick={onDone} className="self-start text-sm text-muted">← Back</button>
-      <h1 className="text-3xl">Choose what&apos;s included</h1>
-      <p className="text-sm text-muted">Untick anything you&apos;d rather your letter didn&apos;t mention. {c.data.mood_days ? `Your check-ins from ${c.data.mood_days} days are counted, never quoted.` : ""}</p>
-      {c.data.items.length === 0 && <p className="text-sm text-muted">Nothing from this month in the sources you allowed.</p>}
+      <button onClick={onDone} className="self-start text-sm text-muted">{tr("← Back")}</button>
+      <h1 className="text-3xl">{tr("Choose what's included")}</h1>
+      <p className="text-sm text-muted">{tr("Untick anything you'd rather your letter didn't mention.")}{" "}{c.data.mood_days ? tr("Your check-ins from {mood_days} days are counted, never quoted.", { mood_days: c.data.mood_days }) : ""}</p>
+      {c.data.items.length === 0 && <p className="text-sm text-muted">{tr("Nothing from this month in the sources you allowed.")}</p>}
       <ul className="divide-y divide-line rounded-[1.25rem] bg-paper">
         {c.data.items.map((it: any) => (
           <li key={it.source_type + it.source_id}><label className="flex items-center gap-3 px-5 py-3">
@@ -134,10 +135,10 @@ function Reader({ letter, onClose, onChange }: { letter: any; onClose: () => voi
   const L = editing ? draft : letter;
   return (
     <div className="pb-10">
-      <div className="mb-4 flex items-center justify-between"><button onClick={onClose} className="text-sm text-muted">← Letters</button>
-        <div className="flex gap-3 text-sm">{editing ? <><button onClick={save} className="text-sage">Save</button><button onClick={() => { setDraft(letter); setEditing(false); }} className="text-muted">Cancel</button></>
-          : <><button onClick={() => { setDraft(structuredClone(letter)); setEditing(true); }} className="text-sage">Edit</button><button onClick={download} className="text-muted">Export</button>
-            <button onClick={async () => { if (confirm("Delete this letter?")) { await del(`/letters/${letter.month}`); onClose(); } }} className="text-muted">Delete</button></>}</div></div>
+      <div className="mb-4 flex items-center justify-between"><button onClick={onClose} className="text-sm text-muted">{tr("← Letters")}</button>
+        <div className="flex gap-3 text-sm">{editing ? <><button onClick={save} className="text-sage">{tr("Save")}</button><button onClick={() => { setDraft(letter); setEditing(false); }} className="text-muted">{tr("Cancel")}</button></>
+          : <><button onClick={() => { setDraft(structuredClone(letter)); setEditing(true); }} className="text-sage">{tr("Edit")}</button><button onClick={download} className="text-muted">{tr("Export")}</button>
+            <button onClick={async () => { if (confirm(tr("Delete this letter?"))) { await del(`/letters/${letter.month}`); onClose(); } }} className="text-muted">{tr("Delete")}</button></>}</div></div>
       <article className="paper-light letter-in rounded-[1.6rem] bg-background px-6 py-9 text-ink shadow-[0_20px_60px_-36px_rgba(38,61,52,.45)] sm:px-12">
         <p className="text-center text-[13px] font-medium text-muted">EUNOIA</p>
         <h1 className="mt-3 text-center font-display text-[28px] leading-tight">{letter.title}</h1>
@@ -154,15 +155,15 @@ function Reader({ letter, onClose, onChange }: { letter: any; onClose: () => voi
             {s.key === "looking_ahead" && (
               <div className="mt-3 space-y-2">
                 {(L.intentions ?? ["", ""]).map((t: string, i: number) => editing || !t ? (
-                  <input key={i} value={t} placeholder={`Intention ${i + 1}`} disabled={!editing} onChange={(e) => { const n = structuredClone(draft); n.intentions[i] = e.target.value; setDraft(n); }}
+                  <input key={i} value={t} placeholder={tr("Intention {v}", { v: i + 1 })} disabled={!editing} onChange={(e) => { const n = structuredClone(draft); n.intentions[i] = e.target.value; setDraft(n); }}
                     className="w-full border-b border-dashed border-border-strong/50 bg-transparent py-1 font-display text-[17px] placeholder:text-muted/60" />
                 ) : <p key={i} className="font-display text-[17px]">— {t}</p>)}
-                {!editing && <button onClick={() => { setDraft(structuredClone(letter)); setEditing(true); }} className="text-sm text-sage">Write your intentions</button>}
+                {!editing && <button onClick={() => { setDraft(structuredClone(letter)); setEditing(true); }} className="text-sm text-sage">{tr("Write your intentions")}</button>}
               </div>
             )}
           </section>
         ))}
-        <p className="mt-8 border-t border-line pt-4 text-[12px] leading-relaxed text-muted">{letter.about} Italic lines are gentle readings, not facts.</p>
+        <p className="mt-8 border-t border-line pt-4 text-[12px] leading-relaxed text-muted">{tr("{about} Italic lines are gentle readings, not facts.", { about: letter.about })}</p>
       </article>
     </div>
   );

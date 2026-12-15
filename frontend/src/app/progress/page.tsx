@@ -1,4 +1,5 @@
 "use client";
+import { t as tr } from "@/lib/i18n";
 import { AppShell } from "@/components/AppShell";
 import { TrendChart } from "@/components/Charts";
 import Link from "next/link";
@@ -26,51 +27,51 @@ function ProgressInner() {
   const weekly = useApi<any>("/progress/weekly-report");
   const monthly = useApi<any>("/progress/monthly-report");
   const reflections = useApi<any[]>("/reflections/weekly");
-  if (ov.loading) return <Loading label="Loading your progress" />;
+  if (ov.loading) return <Loading label={tr("Loading your progress")} />;
   const m = ov.data?.measured;
-  if (!m) return <ErrorState message="We couldn't load your progress." onRetry={ov.reload} />;
+  if (!m) return <ErrorState message={tr("We couldn't load your progress.")} onRetry={ov.reload} />;
   return (
     <div className="flex flex-col gap-4 pb-4">
-      <PageHeader title="How you’ve been doing." subtitle="Just for you. No scores, and never compared with anyone." />
+      <PageHeader title={tr("How you’ve been doing.")} subtitle={tr("Just for you. No scores, and never compared with anyone.")} />
       <Overview j={journey.data} moods={moods.data ?? []} goals={m.goals} letters={letters.data} wrapped={wrapped.data} />
       <WeeklyReflections items={reflections.data ?? []} reload={reflections.reload} pathway={!!journey.data?.pathway} />
 
-      <Disclosure summary="More detail" className="mt-2">
+      <Disclosure summary={tr("More detail")} className="mt-2">
         <div className="flex flex-col gap-6 pt-1">
           <div className="grid grid-cols-3 gap-2">
-            <Stat value={journey.data?.completed_sessions ?? 0} label="Sessions completed" />
-            <Stat value={(acts.data ?? []).length} label="Activities done" />
-            <Stat value={m.checkin_days_last_28} label="Check-in days, last 4 weeks" />
+            <Stat value={journey.data?.completed_sessions ?? 0} label={tr("Sessions completed")} />
+            <Stat value={(acts.data ?? []).length} label={tr("Activities done")} />
+            <Stat value={m.checkin_days_last_28} label={tr("Check-in days, last 4 weeks")} />
           </div>
           <FeelingCounts moods={moods.data ?? []} />
           <Notice>{ov.data.notes[0]}</Notice>
           <div>
-            <h2 className="font-sans text-[16px] font-semibold">Questionnaire scores over time</h2>
-            <p className="mb-3 mt-0.5 text-[14px] text-muted">Measured. Dashed lines show commonly used reference points, not diagnoses. A chart can&apos;t show recovery on its own.</p>
-            {m.assessments.length === 0 ? <Card tone="quiet"><p className="text-[15px] text-ink-soft">Take a check-up to start tracking changes over time.</p><ButtonLink href="/assessments" size="sm" variant="secondary" className="mt-3">Check-ups</ButtonLink></Card> : (
+            <h2 className="font-sans text-[16px] font-semibold">{tr("Questionnaire scores over time")}</h2>
+            <p className="mb-3 mt-0.5 text-[14px] text-muted">{tr("Measured. Dashed lines show commonly used reference points, not diagnoses. A chart can't show recovery on its own.")}</p>
+            {m.assessments.length === 0 ? <Card tone="quiet"><p className="text-[15px] text-ink-soft">{tr("Take a check-up to start tracking changes over time.")}</p><ButtonLink href="/assessments" size="sm" variant="secondary" className="mt-3">{tr("Check-ups")}</ButtonLink></Card> : (
               <div className="grid gap-3 md:grid-cols-2">
                 {m.assessments.map((a: any) => (
                   <TrendChart key={a.instrument} title={`${a.name} (0–${a.max_score})`} points={a.points.map((p: any) => ({ label: p.date, value: p.total }))} domain={[0, a.max_score]} reference={THRESHOLDS[a.instrument]}
-                    caption={a.change ? `${a.change.from} → ${a.change.to} (${a.change.delta > 0 ? "+" : ""}${a.change.delta}). ${a.change.reading}${a.change.meets_meaningful_change_threshold ? " This change meets a commonly used threshold for meaningful change." : ""}` : "Retake it in a couple of weeks to see change."} />
+                    caption={a.change ? `${a.change.from} → ${a.change.to} (${a.change.delta > 0 ? "+" : ""}${a.change.delta}). ${a.change.reading}${a.change.meets_meaningful_change_threshold ? " This change meets a commonly used threshold for meaningful change." : ""}` : tr("Retake it in a couple of weeks to see change.")} />
                 ))}
               </div>
             )}
           </div>
           <div>
-            <h2 className="font-sans text-[16px] font-semibold">Detailed check-ins, weekly averages</h2>
-            <p className="mb-3 mt-0.5 text-[14px] text-muted">Measured from your detailed check-ins.</p>
+            <h2 className="font-sans text-[16px] font-semibold">{tr("Detailed check-ins, weekly averages")}</h2>
+            <p className="mb-3 mt-0.5 text-[14px] text-muted">{tr("Measured from your detailed check-ins.")}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              {METRICS.map(([k, l]) => <TrendChart key={k} title={l} height={120} points={m.mood_weekly.map((w: any) => ({ label: w.week_start, value: w[k] }))} domain={[1, 10]} />)}
+              {METRICS.map(([k, l]) => <TrendChart key={k} title={tr(l)} height={120} points={m.mood_weekly.map((w: any) => ({ label: w.week_start, value: w[k] }))} domain={[1, 10]} />)}
             </div>
           </div>
           <div>
-            <h2 className="mb-3 font-sans text-[16px] font-semibold">Weekly report</h2>
-            {weekly.error?.status === 402 ? <Card tone="quiet"><p className="mb-3 text-[15px] text-ink-soft">{weekly.error.message}</p><ButtonLink href="/billing" size="sm" variant="secondary">See plans</ButtonLink></Card>
+            <h2 className="mb-3 font-sans text-[16px] font-semibold">{tr("Weekly report")}</h2>
+            {weekly.error?.status === 402 ? <Card tone="quiet"><p className="mb-3 text-[15px] text-ink-soft">{weekly.error.message}</p><ButtonLink href="/billing" size="sm" variant="secondary">{tr("See plans")}</ButtonLink></Card>
               : weekly.data && <Report r={weekly.data} />}
           </div>
           <div>
-            <h2 className="mb-3 font-sans text-[16px] font-semibold">Monthly report</h2>
-            {monthly.error?.status === 402 ? <Card tone="quiet"><p className="mb-3 text-[15px] text-ink-soft">{monthly.error.message}</p><ButtonLink href="/billing" size="sm" variant="secondary">See Elite</ButtonLink></Card>
+            <h2 className="mb-3 font-sans text-[16px] font-semibold">{tr("Monthly report")}</h2>
+            {monthly.error?.status === 402 ? <Card tone="quiet"><p className="mb-3 text-[15px] text-ink-soft">{monthly.error.message}</p><ButtonLink href="/billing" size="sm" variant="secondary">{tr("See Elite")}</ButtonLink></Card>
               : monthly.data && <Report r={monthly.data} />}
           </div>
         </div>
@@ -83,18 +84,18 @@ function Report({ r }: { r: any }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Card>
-        <div className="mb-3 flex items-center gap-2"><h3 className="font-sans text-lg">Measured</h3><Badge>{r.period.start} to {r.period.end}</Badge></div>
+        <div className="mb-3 flex items-center gap-2"><h3 className="font-sans text-lg">{tr("Measured")}</h3><Badge>{tr("{start} to {end}", { start: r.period.start, end: r.period.end })}</Badge></div>
         <table className="w-full text-sm">
-          <thead><tr className="text-left text-muted"><th className="font-normal">Metric</th><th className="font-normal">Average</th><th className="font-normal">Previous</th></tr></thead>
+          <thead><tr className="text-start text-muted"><th className="font-normal">{tr("Metric")}</th><th className="font-normal">{tr("Average")}</th><th className="font-normal">{tr("Previous")}</th></tr></thead>
           <tbody>{r.measured.metrics.map((x: any) => <tr key={x.metric} className="border-t border-line"><td className="py-1.5">{x.label}</td><td>{x.average ?? "—"}</td><td>{x.previous_average ?? "—"}</td></tr>)}</tbody>
         </table>
-        <p className="mt-3 text-sm text-ink-soft">{r.measured.checkins} check-ins · {r.measured.activities_completed} activities · {r.measured.journal_entries} journal entries · {r.measured.goals_completed} goals completed</p>
+        <p className="mt-3 text-sm text-ink-soft">{tr("{checkins} check-ins · {activities_completed} activities · {journal_entries} journal entries · {goals_completed} goals completed", { checkins: r.measured.checkins, activities_completed: r.measured.activities_completed, journal_entries: r.measured.journal_entries, goals_completed: r.measured.goals_completed })}</p>
       </Card>
       <Card>
-        <div className="mb-3 flex items-center gap-2"><h3 className="font-sans text-lg">Observations</h3><Badge tone="amber">Interpretation</Badge></div>
+        <div className="mb-3 flex items-center gap-2"><h3 className="font-sans text-lg">{tr("Observations")}</h3><Badge tone="amber">{tr("Interpretation")}</Badge></div>
         <p className="mb-3 text-xs text-muted">{r.interpretation.label}</p>
         {r.interpretation.observations.length ? <ul className="flex flex-col gap-2 text-sm text-ink-soft">{r.interpretation.observations.map((o: string) => <li key={o}>{o}</li>)}</ul>
-          : <p className="text-sm text-ink-soft">No notable differences from the previous period.</p>}
+          : <p className="text-sm text-ink-soft">{tr("No notable differences from the previous period.")}</p>}
         <p className="mt-3 text-xs text-muted">{r.interpretation.caveat}</p>
       </Card>
     </div>
@@ -114,16 +115,16 @@ function FeelingCounts({ moods }: { moods: any[] }) {
   const max = Math.max(1, ...counts.map((c) => c.n));
   return (
     <div>
-      <h2 className="font-sans text-[16px] font-semibold">How often you chose each feeling</h2>
+      <h2 className="font-sans text-[16px] font-semibold">{tr("How often you chose each feeling")}</h2>
       <ul className="mt-2 flex flex-col gap-2">
         {counts.map((c) => (
           <li key={c.key} className="grid grid-cols-[5.5rem_1fr_1.5rem] items-center gap-2 text-[14px] text-ink-soft">
             <span>{c.emoji} {c.label}</span>
             <span className="h-2 overflow-hidden rounded-full bg-beige"><span className="block h-full rounded-full bg-primary" style={{ width: `${(c.n / max) * 100}%` }} /></span>
-            <span className="text-right tabular-nums">{c.n}</span>
+            <span className="text-end tabular-nums">{c.n}</span>
           </li>))}
       </ul>
-      <p className="mt-2 text-[13px] text-muted">Every feeling is valid. Fewer hard days doesn&apos;t have to mean anything, and more doesn&apos;t mean you&apos;re doing it wrong.</p>
+      <p className="mt-2 text-[13px] text-muted">{tr("Every feeling is valid. Fewer hard days doesn't have to mean anything, and more doesn't mean you're doing it wrong.")}</p>
     </div>
   );
 }
@@ -133,7 +134,7 @@ function ArchiveList({ items, href, tone }: { items: any[]; href: string; tone: 
     <ul className={cx("overflow-hidden rounded-[1.25rem]", tone)}>
       {items.map((x) => (
         <li key={x.month} className="border-t border-ink/10 first:border-t-0">
-          <Link href={href} className="flex min-h-13 items-center justify-between px-4 py-3 text-[15px] text-ink hover:bg-ink/5"><span>{x.month_label ?? x.month}</span><span aria-hidden="true" className="text-muted">›</span></Link>
+          <Link href={href} className="flex min-h-13 items-center justify-between px-4 py-3 text-[15px] text-ink hover:bg-ink/5"><span>{x.month_label ?? x.month}</span><span aria-hidden="true" className="rtl-flip text-muted">›</span></Link>
         </li>))}
     </ul>
   );
@@ -150,47 +151,47 @@ function Overview({ j, moods, goals, letters, wrapped }: { j: any; moods: any[];
   return (
     <>
       <section className="rounded-[1.25rem] bg-programme p-5" aria-labelledby="pp-h">
-        <h2 id="pp-h" className="text-[13px] font-semibold font-sans text-ink-soft">Your programme</h2>
+        <h2 id="pp-h" className="text-[13px] font-semibold font-sans text-ink-soft">{tr("Your programme")}</h2>
         {j ? (<>
           <p className="mt-1 font-display text-[20px] text-ink">{j.title}</p>
-          <ProgressBar className="mt-3 bg-ink/10" value={j.completed_sessions} max={j.total_sessions} label="Programme completed" />
-          <p className="mt-2 text-[14px] text-ink-soft">{j.completed_sessions} of {j.total_sessions} sessions · week {j.current_week} of {j.length_weeks}</p>
-          <TextLink href="/programmes">Open your programme</TextLink>
+          <ProgressBar className="mt-3 bg-ink/10" value={j.completed_sessions} max={j.total_sessions} label={tr("Programme completed")} />
+          <p className="mt-2 text-[14px] text-ink-soft">{tr("{completed_sessions} of {total_sessions} sessions · week {current_week} of {length_weeks}", { completed_sessions: j.completed_sessions, total_sessions: j.total_sessions, current_week: j.current_week, length_weeks: j.length_weeks })}</p>
+          <TextLink href="/programmes">{tr("Open your programme")}</TextLink>
         </>) : (<>
-          <p className="mt-1 text-[15px] text-ink-soft">You haven&apos;t started a programme. That&apos;s completely fine.</p>
-          <TextLink href="/programmes">Explore programmes</TextLink>
+          <p className="mt-1 text-[15px] text-ink-soft">{tr("You haven't started a programme. That's completely fine.")}</p>
+          <TextLink href="/programmes">{tr("Explore programmes")}</TextLink>
         </>)}
       </section>
 
       <section className="rounded-[1.25rem] bg-surface p-5" aria-labelledby="ci-h">
-        <h2 id="ci-h" className="font-sans text-[16px] font-semibold">Your check-ins</h2>
-        <p className="mt-0.5 text-[14px] text-ink-soft">{checked ? `You checked in on ${checked} of the last 28 days.` : "Your daily check-ins will appear here."}</p>
-        <div className="mt-3 grid grid-cols-7 gap-1.5" role="list" aria-label="Check-ins, last 28 days">
+        <h2 id="ci-h" className="font-sans text-[16px] font-semibold">{tr("Your check-ins")}</h2>
+        <p className="mt-0.5 text-[14px] text-ink-soft">{checked ? tr("You checked in on {checked} of the last 28 days.", { checked: checked }) : tr("Your daily check-ins will appear here.")}</p>
+        <div className="mt-3 grid grid-cols-7 gap-1.5" role="list" aria-label={tr("Check-ins, last 28 days")}>
           {days.map((d) => {
             const f = FEELINGS.find((x) => x.key === byDay[d]);
             const label = `${new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" })}: ${f ? f.label : "no check-in"}`;
             return <span key={d} role="listitem" aria-label={label} title={label} className="grid aspect-square place-items-center rounded-lg bg-beige text-[18px]">{f ? <span aria-hidden="true">{f.emoji}</span> : <span aria-hidden="true" className="h-1 w-1 rounded-full bg-muted/60" />}</span>;
           })}
         </div>
-        <p className="mt-2 text-[13px] text-muted">Oldest on the left, today at the end.</p>
+        <p className="mt-2 text-[13px] text-muted">{tr("Oldest on the left, today at the end.")}</p>
       </section>
 
       <section className="rounded-[1.25rem] bg-surface p-5" aria-labelledby="ms-h">
-        <h2 id="ms-h" className="font-sans text-[16px] font-semibold">Milestones</h2>
+        <h2 id="ms-h" className="font-sans text-[16px] font-semibold">{tr("Milestones")}</h2>
         <ul className="mt-1 flex flex-col text-[15px] text-ink-soft">
-          {weeksDone.map((w: any) => <li key={w.week} className="border-t border-line py-2.5 first:border-t-0"><span aria-hidden="true" className="text-sage">✓ </span>Finished week {w.week}: {w.title}</li>)}
-          {goalsDone ? <li className="border-t border-line py-2.5 first:border-t-0"><span aria-hidden="true" className="text-sage">✓ </span>{goalsDone} {goalsDone === 1 ? "goal" : "goals"} completed</li> : null}
-          {!weeksDone.length && !goalsDone && <li className="py-2">Milestones will gather here as you go.</li>}
+          {weeksDone.map((w: any) => <li key={w.week} className="border-t border-line py-2.5 first:border-t-0"><span aria-hidden="true" className="text-sage">✓ </span>{tr("Finished week {week}: {title}", { week: w.week, title: w.title })}</li>)}
+          {goalsDone ? <li className="border-t border-line py-2.5 first:border-t-0"><span aria-hidden="true" className="text-sage">✓ </span>{goalsDone === 1 ? tr("1 goal completed") : tr("{n} goals completed", { n: goalsDone })}</li> : null}
+          {!weeksDone.length && !goalsDone && <li className="py-2">{tr("Milestones will gather here as you go.")}</li>}
         </ul>
       </section>
 
       <section aria-labelledby="mr-h">
-        <SectionHeading id="mr-h">Monthly reflections</SectionHeading>
-        {L.length ? <ArchiveList items={L} href="/letters" tone="bg-editorial" /> : <p className="px-1 text-[15px] text-muted">At the end of each month, a short letter about your month appears here.</p>}
+        <SectionHeading id="mr-h">{tr("Monthly reflections")}</SectionHeading>
+        {L.length ? <ArchiveList items={L} href="/letters" tone="bg-editorial" /> : <p className="px-1 text-[15px] text-muted">{tr("At the end of each month, a short letter about your month appears here.")}</p>}
       </section>
       <section aria-labelledby="wr-h">
-        <SectionHeading id="wr-h">EUNOIA Wrapped</SectionHeading>
-        {W.length ? <ArchiveList items={W} href="/wrapped" tone="bg-surface" /> : <p className="px-1 text-[15px] text-muted">After your first full month, your Wrapped appears here.</p>}
+        <SectionHeading id="wr-h">{tr("EUNOIA Wrapped")}</SectionHeading>
+        {W.length ? <ArchiveList items={W} href="/wrapped" tone="bg-surface" /> : <p className="px-1 text-[15px] text-muted">{tr("After your first full month, your Wrapped appears here.")}</p>}
       </section>
     </>
   );
@@ -207,33 +208,33 @@ function WeeklyReflections({ items, reload, pathway }: { items: any[]; reload: (
     setSafety(r.safety); setEdit(null); reload();
   }
   async function remove(id: string) {
-    if (!confirm("Delete this weekly reflection? This can't be undone.")) return;
+    if (!confirm(tr("Delete this weekly reflection? This can't be undone."))) return;
     await del(`/reflections/weekly/${id}`); reload();
   }
   return (
     <section id="reflections" aria-labelledby="wk-h" className="scroll-mt-20 rounded-[1.25rem] bg-surface p-5">
-      <h2 id="wk-h" className="font-sans text-[16px] font-semibold">Weekly reflections</h2>
-      <p className="mt-0.5 text-[14px] text-ink-soft">In your own words. Private, and yours to edit or delete.</p>
+      <h2 id="wk-h" className="font-sans text-[16px] font-semibold">{tr("Weekly reflections")}</h2>
+      <p className="mt-0.5 text-[14px] text-ink-soft">{tr("In your own words. Private, and yours to edit or delete.")}</p>
       {safety && <div className="mt-3"><SafetyPanel safety={safety} onDismiss={() => setSafety(null)} /></div>}
-      {!shown.length ? <p className="mt-3 text-[15px] text-muted">At the end of each week of your pathway, your reflection appears here.</p> : (
+      {!shown.length ? <p className="mt-3 text-[15px] text-muted">{tr("At the end of each week of your pathway, your reflection appears here.")}</p> : (
         <ul className="mt-2 flex flex-col">
           {shown.map((r) => (
             <li key={r.id} className="border-t border-line py-3 first:border-t-0">
-              <p className="text-[13px] text-muted">{r.pathway_name} · Week {r.week}{r.week_title ? `: ${r.week_title}` : ""}</p>
+              <p className="text-[13px] text-muted">{tr("{pathway_name} · Week {week}", { pathway_name: r.pathway_name, week: r.week })}{r.week_title ? `: ${r.week_title}` : ""}</p>
               {edit === r.id ? (<>
-                <label htmlFor={`s-${r.id}`} className="sr-only">Edit summary</label>
+                <label htmlFor={`s-${r.id}`} className="sr-only">{tr("Edit summary")}</label>
                 <Textarea id={`s-${r.id}`} className="mt-2 min-h-32" value={text} maxLength={5000} onChange={(e) => setText(e.target.value)} />
-                <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => save(r.id)}>Save</Button><Button size="sm" variant="ghost" onClick={() => setEdit(null)}>Cancel</Button></div>
+                <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => save(r.id)}>{tr("Save")}</Button><Button size="sm" variant="ghost" onClick={() => setEdit(null)}>{tr("Cancel")}</Button></div>
               </>) : (<>
-                <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-ink">{r.summary || "You skipped this one. That's fine."}</p>
+                <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-ink">{r.summary || tr("You skipped this one. That's fine.")}</p>
                 <div className="mt-1 flex gap-4 text-[14px]">
-                  <button className="min-h-11 text-sage" onClick={() => { setEdit(r.id); setText(r.summary ?? ""); }}>Edit</button>
-                  <button className="min-h-11 text-muted" onClick={() => remove(r.id)}>Delete</button>
+                  <button className="min-h-11 text-sage" onClick={() => { setEdit(r.id); setText(r.summary ?? ""); }}>{tr("Edit")}</button>
+                  <button className="min-h-11 text-muted" onClick={() => remove(r.id)}>{tr("Delete")}</button>
                 </div>
               </>)}
             </li>))}
         </ul>)}
-      <TextLink href="/plan">My plan for staying well</TextLink>
+      <TextLink href="/plan">{tr("My plan for staying well")}</TextLink>
     </section>
   );
 }

@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app import models  # noqa: F401  (register tables)
 from app.core.config import get_settings
+from app.core.i18n import LocaleMiddleware
 from app.core.deps import ACCESS_COOKIE, REFRESH_COOKIE, UNSAFE_METHODS
 from app.core.logging import log_event, setup_logging
 from app.modules.activities.router import router as activities_router
@@ -50,7 +51,10 @@ app = FastAPI(
 
 app.add_middleware(CORSMiddleware, allow_origins=settings.api_cors_origins, allow_credentials=True,
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-                   allow_headers=["content-type", "x-elevate-csrf", "x-elevate-client", "authorization"])
+                   allow_headers=["content-type", "x-elevate-csrf", "x-elevate-client", "authorization", "accept-language"],
+                   expose_headers=["content-language"])
+
+app.add_middleware(LocaleMiddleware)  # language from Accept-Language; Arabic for EUNOIA-written content
 
 CSRF_EXEMPT = ("/api/payments/webhooks/",)
 

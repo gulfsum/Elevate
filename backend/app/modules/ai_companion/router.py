@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core import i18n
 from app.core.db import get_db
 from app.core.deps import get_current_user
 from app.core.ratelimit import limit
@@ -111,7 +112,7 @@ def _user_context(db: Session, user: User) -> dict:
              "listening": "mostly listening and reflecting; offer ideas only if asked"}[prefs.companion.style]
     ctx = {
         "Preferred name": p.display_name if p else None,
-        "Preferred language": p.language if p else None,
+        "Language chosen in the app": {"ar": "Arabic", "en": "English"}[i18n.current()],
         "Preferred style": style,
         "Topics they'd rather not discuss": ", ".join(prefs.companion.avoid_topics) or None,
         "Their wellness goals": ", ".join(p.wellness_goals or []) if p else None,

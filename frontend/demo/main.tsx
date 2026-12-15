@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { installMockApi, signInAsDemo } from "./mockApi";
 import { navigate, useLoc } from "./shims/nav";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { LocaleRoot } from "@/components/LocaleRoot";
+import { t as tr } from "@/lib/i18n";
 
 import Landing from "@/app/page";
 import Login from "@/app/login/page";
@@ -40,6 +42,7 @@ import InnerMap from "@/app/inner-map/page";
 import Plan from "@/app/plan/page";
 import SupportCircle from "@/app/support-circle/page";
 import AudioCompanion from "@/app/audio/page";
+import Reminders from "@/app/reminders/page";
 
 installMockApi();
 
@@ -52,16 +55,17 @@ const ROUTES: Record<string, () => React.ReactNode> = {
   "/more": More, "/soundtrack": Soundtrack, "/comfort": Comfort, "/letters": Letters, "/wrapped": Wrapped, "/twin": Twin,
   "/wellness": Wellness, "/thoughts": Thoughts, "/programmes/session": ProgrammeSession,
   "/moment": Moment, "/inner-map": InnerMap, "/plan": Plan, "/support-circle": SupportCircle, "/audio": AudioCompanion,
+  "/reminders": Reminders,
 };
 
 function Banner() {
   const { user, reload } = useAuth();
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-ink px-4 py-2 text-center text-xs text-ivory">
-      <span>Preview with sample data. Nothing you enter leaves this page.</span>
+      <span>{tr("Preview with sample data. Nothing you enter leaves this page.")}</span>
       {!user && (
         <button className="underline underline-offset-2" onClick={async () => { signInAsDemo(); await reload(); navigate("/dashboard"); }}>
-          Skip to the app
+          {tr("Skip to the app")}
         </button>
       )}
     </div>
@@ -85,4 +89,4 @@ function App() {
   return <><Banner /><Page /></>;
 }
 
-createRoot(document.getElementById("root")!).render(<AuthProvider><App /></AuthProvider>);
+createRoot(document.getElementById("root")!).render(<AuthProvider><LocaleRoot><App /></LocaleRoot></AuthProvider>);

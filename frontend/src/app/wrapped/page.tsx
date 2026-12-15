@@ -1,4 +1,5 @@
 "use client";
+import { t as tr } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Scene } from "@/components/Scene";
@@ -36,27 +37,27 @@ function Inner() {
   return (
     <div className="flex flex-col gap-5 pb-8">
       <header className="rise pt-2">
-        <p className="text-[13px] font-medium text-muted">EUNOIA Wrapped</p>
-        <h1 className="mt-1 text-[34px] leading-tight">Another month of being you.</h1>
+        <p className="text-[13px] font-medium text-muted">{tr("EUNOIA Wrapped")}</p>
+        <h1 className="mt-1 text-[34px] leading-tight">{tr("Another month of being you.")}</h1>
       </header>
-      <button onClick={() => load(d.suggested_month, !has)} className="rise-2 overflow-hidden rounded-[1.6rem] bg-paper text-left">
+      <button onClick={() => load(d.suggested_month, !has)} className="rise-2 overflow-hidden rounded-[1.6rem] bg-paper text-start">
         <div className="aspect-[16/10]"><Scene kind="dusk" /></div>
         <div className="p-5">
           <p className="text-[13px] font-medium text-muted">{label}</p>
-          <p className="mt-1 font-display text-[26px] leading-tight">Look at everything {label.split(" ")[0]} held for you.</p>
-          <span className="mt-4 inline-flex h-11 items-center rounded-full bg-ink px-6 text-[15px] font-medium text-ivory">{busy ? "Opening…" : has ? "Replay" : "Play my Wrapped"}</span>
+          <p className="mt-1 font-display text-[26px] leading-tight">{tr("Look at everything {v} held for you.", { v: label.split(" ")[0] })}</p>
+          <span className="mt-4 inline-flex h-11 items-center rounded-full bg-ink px-6 text-[15px] font-medium text-ivory">{busy ? tr("Opening…") : has ? tr("Replay") : tr("Play my Wrapped")}</span>
         </div>
       </button>
       <ErrorText error={err} />
       {d.archive.length > 0 && (
-        <section><h2 className="mb-2 font-sans text-[17px] font-medium">Previous months</h2>
+        <section><h2 className="mb-2 font-sans text-[17px] font-medium">{tr("Previous months")}</h2>
           <ul className="divide-y divide-line overflow-hidden rounded-[1.25rem] bg-paper">
-            {d.archive.map((a: any) => <li key={a.month}><button onClick={() => load(a.month)} className="flex w-full justify-between px-5 py-4 text-left hover:bg-beige/50">
-              <span className="font-display text-lg">{a.month_label}</span><span className="text-sm text-muted">{a.saved ? "Saved" : "Watch"}</span></button></li>)}
+            {d.archive.map((a: any) => <li key={a.month}><button onClick={() => load(a.month)} className="flex w-full justify-between px-5 py-4 text-start hover:bg-beige/50">
+              <span className="font-display text-lg">{a.month_label}</span><span className="text-sm text-muted">{a.saved ? tr("Saved") : tr("Watch")}</span></button></li>)}
           </ul></section>
       )}
-      <p className="text-[12px] text-muted">Private by default. Nothing is shared unless you pick specific slides, and check-ins, journal and reflections can never be shared.</p>
-      <button onClick={() => setSetup(true)} className="self-start text-sm text-muted underline">What Wrapped may use</button>
+      <p className="text-[12px] text-muted">{tr("Private by default. Nothing is shared unless you pick specific slides, and check-ins, journal and reflections can never be shared.")}</p>
+      <button onClick={() => setSetup(true)} className="self-start text-sm text-muted underline">{tr("What Wrapped may use")}</button>
     </div>
   );
 }
@@ -65,13 +66,13 @@ function Consent({ d, onDone }: { d: any; onDone: () => void }) {
   const [src, setSrc] = useState<Record<string, boolean>>(d.selected);
   return (
     <div className="flex flex-col gap-5 pb-8">
-      <header className="pt-2"><p className="text-[13px] font-medium text-muted">EUNOIA Wrapped</p>
-        <h1 className="mt-1 text-[30px] leading-tight">Your month, as a story.</h1>
-        <p className="mt-2 text-ink-soft">At the start of each month, Wrapped turns what you recorded into a short story, just for you. Choose what it may use. It only ever shows real numbers, and never what you wrote.</p></header>
+      <header className="pt-2"><p className="text-[13px] font-medium text-muted">{tr("EUNOIA Wrapped")}</p>
+        <h1 className="mt-1 text-[30px] leading-tight">{tr("Your month, as a story.")}</h1>
+        <p className="mt-2 text-ink-soft">{tr("At the start of each month, Wrapped turns what you recorded into a short story, just for you. Choose what it may use. It only ever shows real numbers, and never what you wrote.")}</p></header>
       <DarkCard><ul className="space-y-2">{Object.entries(d.sources).map(([k, v]: any) => (
         <li key={k}><label className="flex items-center justify-between gap-3 text-[15px]"><span>{v}</span><input type="checkbox" className="h-5 w-5" checked={!!src[k]} onChange={(e) => setSrc({ ...src, [k]: e.target.checked })} /></label></li>))}</ul></DarkCard>
-      <div className="flex gap-3"><Button onClick={async () => { await put("/wrapped/preferences", { consent: true, sources: src }); onDone(); }}>Turn on Wrapped</Button>
-        {d.enabled && <Button variant="ghost" onClick={async () => { await post("/wrapped/preferences/off", {}); onDone(); }}>Turn off</Button>}</div>
+      <div className="flex gap-3"><Button onClick={async () => { await put("/wrapped/preferences", { consent: true, sources: src }); onDone(); }}>{tr("Turn on Wrapped")}</Button>
+        {d.enabled && <Button variant="ghost" onClick={async () => { await post("/wrapped/preferences/off", {}); onDone(); }}>{tr("Turn off")}</Button>}</div>
     </div>
   );
 }
@@ -102,7 +103,7 @@ function Slide({ s }: { s: any }) {
         {s.sub && <p className="rise-3 mt-4 text-[17px] leading-relaxed text-ink-soft">{s.sub}</p>}
         {s.chart && <MoodBars chart={s.chart} />}
         {s.list && <ul className="rise-3 mt-5 space-y-2.5">{s.list.map((x: string) => <li key={x} className="flex gap-3 text-[17px]"><span className="text-sage">✦</span>{x}</li>)}</ul>}
-        {s.detail && <p className="rise-3 mt-5 text-[13px] text-muted">{s.detail.saved ? `${s.detail.saved} songs saved` : ""}{s.detail.recommended ? `${s.detail.saved ? " · " : ""}${s.detail.recommended} recommended` : ""}{s.detail.listening ? ` · ${s.detail.listening}` : ""}</p>}
+        {s.detail && <p className="rise-3 mt-5 text-[13px] text-muted">{s.detail.saved ? tr("{saved} songs saved", { saved: s.detail.saved }) : ""}{s.detail.recommended ? `${s.detail.saved ? " · " : ""}${s.detail.recommended} recommended` : ""}{s.detail.listening ? ` · ${s.detail.listening}` : ""}</p>}
       </div>
     </div>
   );
@@ -119,22 +120,22 @@ function Story({ w, onClose, onShare }: { w: any; onClose: () => void; onShare: 
   });
   const last = i === n - 1;
   return (
-    <div className="fixed inset-0 z-50 flex justify-center bg-black" role="dialog" aria-label={`Your EUNOIA Wrapped, ${w.month_label}`}>
+    <div className="fixed inset-0 z-50 flex justify-center bg-black" role="dialog" aria-label={tr("Your EUNOIA Wrapped, {month_label}", { month_label: w.month_label })}>
       <div className="relative h-full w-full max-w-md overflow-hidden bg-ivory"
         onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
         onTouchEnd={(e) => { if (touch.current === null) return; const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touch.current = null; }}>
         <div className="absolute inset-x-0 top-0 z-10 flex gap-1 px-3 pt-[max(env(safe-area-inset-top),12px)]">
           {w.slides.map((_: any, k: number) => <div key={k} className="h-0.5 flex-1 rounded bg-white/25"><div className={cx("h-full rounded bg-white transition-all duration-500", k <= i ? "w-full" : "w-0")} /></div>)}
         </div>
-        <button onClick={onClose} aria-label="Close" className="absolute right-3 top-[max(env(safe-area-inset-top),12px)] z-20 mt-3 rounded-full bg-black/30 px-3 py-1 text-sm text-white">✕</button>
+        <button onClick={onClose} aria-label={tr("Close")} className="absolute end-3 top-[max(env(safe-area-inset-top),12px)] z-20 mt-3 rounded-full bg-black/30 px-3 py-1 text-sm text-white">✕</button>
         <div key={i} className="h-full fade-in"><Slide s={w.slides[i]} /></div>
-        <button aria-label="Previous" onClick={() => go(-1)} className="absolute inset-y-0 left-0 w-1/4" />
-        {!last && <button aria-label="Next" onClick={() => go(1)} className="absolute inset-y-0 right-0 w-3/4" />}
+        <button aria-label={tr("Previous")} onClick={() => go(-1)} className="absolute inset-y-0 start-0 w-1/4" />
+        {!last && <button aria-label={tr("Next")} onClick={() => go(1)} className="absolute inset-y-0 end-0 w-3/4" />}
         {last && (
           <div className="absolute inset-x-0 bottom-0 z-10 flex flex-wrap justify-center gap-2 px-6 pb-[max(env(safe-area-inset-bottom),20px)]">
-            <Button size="sm" onClick={() => setI(0)}>Replay</Button>
-            <Button size="sm" variant="secondary" onClick={async () => { await post(`/wrapped/${w.month}/save`, {}); onClose(); }}>Save</Button>
-            <Button size="sm" variant="secondary" onClick={onShare}>Share cards</Button>
+            <Button size="sm" onClick={() => setI(0)}>{tr("Replay")}</Button>
+            <Button size="sm" variant="secondary" onClick={async () => { await post(`/wrapped/${w.month}/save`, {}); onClose(); }}>{tr("Save")}</Button>
+            <Button size="sm" variant="secondary" onClick={onShare}>{tr("Share cards")}</Button>
           </div>
         )}
       </div>
@@ -177,20 +178,20 @@ function Share({ w, onDone }: { w: any; onDone: (w: any) => void }) {
       const c = await get(`/wrapped/${w.month}/card/${k}`);
       files.push(new File([await renderCard(c)], `eunoia-wrapped-${w.month}-${k}.png`, { type: "image/png" }));
     }
-    if (navigator.canShare?.({ files })) { try { await navigator.share({ files, title: "My EUNOIA Wrapped" }); } catch { /* cancelled */ } }
+    if (navigator.canShare?.({ files })) { try { await navigator.share({ files, title: tr("My EUNOIA Wrapped") }); } catch { /* cancelled */ } }
     else for (const f of files) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }
     setMsg(`${files.length} card${files.length === 1 ? "" : "s"} ready.`);
   }
   return (
     <div className="flex flex-col gap-4 pb-8">
-      <button onClick={() => onDone({ ...w, shared_slides: sel })} className="self-start text-sm text-muted">← Back</button>
-      <h1 className="text-3xl">Choose what to share</h1>
-      <p className="text-sm text-muted">Nothing is selected until you choose. Your moods, check-in themes, journal and reflection stay private and aren&apos;t offered here.</p>
+      <button onClick={() => onDone({ ...w, shared_slides: sel })} className="self-start text-sm text-muted">{tr("← Back")}</button>
+      <h1 className="text-3xl">{tr("Choose what to share")}</h1>
+      <p className="text-sm text-muted">{tr("Nothing is selected until you choose. Your moods, check-in themes, journal and reflection stay private and aren't offered here.")}</p>
       <ul className="space-y-2">{shareable.map((s: any) => (
         <li key={s.key}><label className={cx("flex items-center gap-3 rounded-2xl border px-4 py-3", sel.includes(s.key) ? "border-sage bg-sage-soft" : "border-line bg-paper")}>
           <input type="checkbox" className="h-5 w-5" checked={sel.includes(s.key)} onChange={() => setSel(sel.includes(s.key) ? sel.filter((x) => x !== s.key) : [...sel, s.key])} />
           <span><span className="block text-[13px] font-medium text-muted">{s.eyebrow}</span><span className="font-display text-lg">{s.headline}</span></span></label></li>))}</ul>
-      <Button disabled={!sel.length} onClick={go} className="self-start">Download / share {sel.length || ""} card{sel.length === 1 ? "" : "s"}</Button>
+      <Button disabled={!sel.length} onClick={go} className="self-start">{tr("Download / share")}{" "}{sel.length || ""}{" "}{tr("card")}{sel.length === 1 ? "" : "s"}</Button>
       {msg && <p className="text-sm text-sage">{msg}</p>}
     </div>
   );

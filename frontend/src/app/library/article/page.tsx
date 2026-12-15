@@ -1,4 +1,5 @@
 "use client";
+import { t as tr } from "@/lib/i18n";
 import { useSearchParams } from "next/navigation";
 import { Fragment, Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -22,18 +23,18 @@ function Article() {
   const slug = useSearchParams().get("slug");
   const { data: a, error, loading } = useApi<any>(slug ? `/library/articles/${slug}` : null);
   if (loading) return <Loading />;
-  if (error) return <Card><p className="mb-3">{error.message}</p>{error.status === 402 && <ButtonLink href="/billing" size="sm">See plans</ButtonLink>}</Card>;
+  if (error) return <Card><p className="mb-3">{error.message}</p>{error.status === 402 && <ButtonLink href="/billing" size="sm">{tr("See plans")}</ButtonLink>}</Card>;
   if (!a) return null;
   return (
     <article className="mx-auto max-w-2xl">
-      <p className="text-[13px] font-medium text-muted">{a.reading_minutes} min read</p>
+      <p className="text-[13px] font-medium text-muted">{tr("{reading_minutes} min read", { reading_minutes: a.reading_minutes })}</p>
       <h1 className="mb-4 mt-1 text-4xl">{a.title}</h1>
       <p className="mb-8 text-lg text-ink-soft">{a.summary}</p>
       <Md text={a.body} />
       {a.intervention && (
         <Card className="mt-8">
-          <p className="mb-1 text-[13px] font-medium text-muted">Evidence note</p>
-          <p className="text-sm text-ink-soft">{a.intervention.evidence_summary} <strong>Limitations:</strong> {a.intervention.limitations}</p>
+          <p className="mb-1 text-[13px] font-medium text-muted">{tr("Evidence note")}</p>
+          <p className="text-sm text-ink-soft">{a.intervention.evidence_summary} <strong>{tr("Limitations:")}</strong> {a.intervention.limitations}</p>
         </Card>
       )}
     </article>

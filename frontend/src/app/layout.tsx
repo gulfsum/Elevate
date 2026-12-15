@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
+import { LocaleRoot } from "@/components/LocaleRoot";
 import { THEME_BOOT } from "@/lib/theme";
+import { LANG_BOOT } from "@/lib/lang-boot";
 
 export const metadata: Metadata = {
   title: { default: "EUNOIA · Elevate Project", template: "%s · EUNOIA" },
@@ -11,10 +13,10 @@ export const viewport: Viewport = { themeColor: "#F1EEE4", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} /></head>
+    <html lang="en" dir="ltr" data-theme="light" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOT + LANG_BOOT }} /></head>
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider><LocaleRoot>{children}</LocaleRoot></AuthProvider>
       </body>
     </html>
   );

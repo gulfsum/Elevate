@@ -56,7 +56,7 @@ function Overview() {
       <Card>
         <h2 className="mb-1 text-xl">Safety system (30 days)</h2>
         <p className="mb-4 text-xs text-muted">{safety.data?.note}</p>
-        <table className="w-full text-sm"><thead><tr className="text-left text-muted"><th className="font-normal">Level</th><th className="font-normal">Source</th><th className="font-normal">Activations</th></tr></thead>
+        <table className="w-full text-sm"><thead><tr className="text-start text-muted"><th className="font-normal">Level</th><th className="font-normal">Source</th><th className="font-normal">Activations</th></tr></thead>
           <tbody>{(safety.data?.by_level_and_source ?? []).map((r: any) => <tr key={r.level + r.source} className="border-t border-line"><td className="py-1.5"><Badge tone={r.level === "urgent" ? "alert" : r.level === "elevated" ? "amber" : "neutral"}>{r.level}</Badge></td><td>{r.source}</td><td>{r.count}</td></tr>)}</tbody></table>
         <p className="mt-3 text-sm text-ink-soft">By category: {Object.entries(safety.data?.by_category ?? {}).map(([k, v]) => `${k} (${v})`).join(", ") || "none"}</p>
       </Card>
@@ -88,7 +88,7 @@ function Users() {
       <ErrorText error={error} />
       <Card className="overflow-x-auto p-0 sm:p-0">
         <table className="w-full text-sm">
-          <thead><tr className="text-left text-muted"><th className="px-4 py-3 font-normal">Email</th><th className="font-normal">Plan</th><th className="font-normal">Role</th><th className="font-normal">Joined</th><th className="px-4 font-normal">Status</th></tr></thead>
+          <thead><tr className="text-start text-muted"><th className="px-4 py-3 font-normal">Email</th><th className="font-normal">Plan</th><th className="font-normal">Role</th><th className="font-normal">Joined</th><th className="px-4 font-normal">Status</th></tr></thead>
           <tbody>{(list.data?.users ?? []).map((u: any) => (
             <tr key={u.id} className="border-t border-line">
               <td className="px-4 py-2">{u.email}</td><td className="capitalize">{u.plan}{u.subscription_status ? ` · ${u.subscription_status}` : ""}</td>
@@ -241,7 +241,7 @@ function AuditLog() {
   return (
     <Card className="overflow-x-auto p-0 sm:p-0">
       <table className="w-full text-sm">
-        <thead><tr className="text-left text-muted"><th className="px-4 py-3 font-normal">Time</th><th className="font-normal">Action</th><th className="font-normal">Target</th><th className="px-4 font-normal">Detail</th></tr></thead>
+        <thead><tr className="text-start text-muted"><th className="px-4 py-3 font-normal">Time</th><th className="font-normal">Action</th><th className="font-normal">Target</th><th className="px-4 font-normal">Detail</th></tr></thead>
         <tbody>{(log.data ?? []).map((r) => <tr key={r.id} className="border-t border-line"><td className="px-4 py-2 whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</td><td>{r.action}</td><td className="max-w-40 truncate">{r.target}</td><td className="px-4 text-xs text-muted">{JSON.stringify(r.detail)}</td></tr>)}</tbody>
       </table>
     </Card>

@@ -1,10 +1,14 @@
 "use client";
+import { t as tr } from "@/lib/i18n";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth, useRequireAuth } from "@/lib/auth";
 import { useEffect } from "react";
 import { applyTheme, watchSystemTheme } from "@/lib/theme";
 import { cx, Loading } from "./ui";
+import { ReminderBanner } from "./ReminderBanner";
+import { get } from "@/lib/api";
+import { isNativeApp, refreshReminders } from "@/lib/reminders";
 
 const I = {
   today: <path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" />,
@@ -28,6 +32,7 @@ export const TABS = [
 // Everything else, grouped so it reads as a few small sets rather than one long list.
 export const MORE_GROUPS: { title: string; items: { href: string; label: string; hint: string }[] }[] = [
   { title: "Everyday", items: [
+    { href: "/reminders", label: "Reminders & widget", hint: "A gentle check-in nudge, and today's thought on your Home Screen" },
     { href: "/audio", label: "Audio companion", hint: "Grounding, mornings, evenings, sleep" },
     { href: "/support-circle", label: "Support Circle", hint: "The people you'd turn to" },
     { href: "/plan", label: "My plan for staying well", hint: "What helps, in your own words" },
@@ -64,19 +69,17 @@ const PARENT: Record<string, { href: string; label: string }> = {
 
 export function Logo({ className, sub = true }: { className?: string; sub?: boolean }) {
   return (
-    <Link href="/" className={cx("flex flex-col leading-none text-ink", className)} aria-label="EUNOIA home">
-      <span className="font-display text-[20px] tracking-[0.18em]">EUNOIA</span>
-      {sub && <span className="mt-1 text-[9px] uppercase tracking-[0.32em] text-muted">Elevate Project</span>}
+    <Link href="/" className={cx("flex flex-col leading-none text-ink", className)} aria-label={tr("EUNOIA home")}>
+      <span className="latin font-display text-[20px] tracking-[0.18em]">EUNOIA</span>
+      {sub && <span className="latin mt-1 text-[9px] uppercase tracking-[0.32em] text-muted">Elevate Project</span>}
     </Link>
   );
 }
 
 export function HelpButton({ className }: { className?: string }) {
   return (
-    <Link href="/moment" aria-label="Need a moment? Support right now, including urgent help" className={cx("inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/50 px-3.5 text-[14px] font-medium text-primary hover:bg-selected", className)}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
-      Need a moment
-    </Link>
+    <Link href="/moment" aria-label={tr("Need a moment? Support right now, including urgent help")} className={cx("inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/50 px-3.5 text-[14px] font-medium text-primary hover:bg-selected", className)}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>{tr("Need a moment")}</Link>
   );
 }
 
@@ -86,6 +89,11 @@ export function AppShell({ children, roles, allowOnboarding, wide }: { children:
   const path = usePathname();
   const router = useRouter();
   useEffect(() => { applyTheme(); return watchSystemTheme(); }, []);
+  // In the phone app: keep the next two weeks of gentle reminders scheduled, and route reminder taps.
+  useEffect(() => {
+    if (!ready || !isNativeApp()) return;
+    get("/users/me/preferences").then((p) => refreshReminders(p.notifications, (h) => router.push(h))).catch(() => null);
+  }, [ready, router]);
   if (!ready) return <div className="mx-auto max-w-3xl px-4 pt-16"><Loading /></div>;
   const isAdmin = user?.role === "admin" || user?.role === "clinical_admin";
   const under = (h: string) => path === h || path.startsWith(h + "/");
@@ -95,31 +103,30 @@ export function AppShell({ children, roles, allowOnboarding, wide }: { children:
   const inMore = !parent && (MORE.some((m) => under(m.href)) || under("/more"));
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-paper focus:px-3 focus:py-2">Skip to content</a>
-      <aside className="hidden border-r border-line bg-background px-5 py-6 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-7 lg:overflow-y-auto">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-paper focus:px-3 focus:py-2">{tr("Skip to content")}</a>
+      <aside className="hidden border-e border-line bg-background px-5 py-6 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-7 lg:overflow-y-auto">
         <Logo />
-        <nav aria-label="Main" className="flex flex-col gap-1">
+        <nav aria-label={tr("Main")} className="flex flex-col gap-1">
           {TABS.map((n) => (
             <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined}
               className={cx("flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px]", active(n.href) ? "bg-selected font-semibold text-ink" : "text-ink-soft hover:bg-beige")}>
-              <Icon name={n.icon} />{n.label}
+              <Icon name={n.icon} />{tr(n.label)}
             </Link>
           ))}
         </nav>
         <details className="group text-[14px]">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-ink-soft hover:bg-beige [&::-webkit-details-marker]:hidden">
-            More<span aria-hidden="true" className="transition-transform group-open:rotate-90">›</span></summary>
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-ink-soft hover:bg-beige [&::-webkit-details-marker]:hidden">{tr("More")}<span aria-hidden="true" className="rtl-flip transition-transform group-open:rotate-90">›</span></summary>
           <div className="mt-1 flex flex-col gap-0.5">
             {MORE.map((n) => (
               <Link key={n.href} href={n.href} aria-current={under(n.href) ? "page" : undefined}
-                className={cx("rounded-xl px-3 py-2", under(n.href) ? "bg-beige text-ink" : "text-ink-soft hover:bg-beige")}>{n.label}</Link>
+                className={cx("rounded-xl px-3 py-2", under(n.href) ? "bg-beige text-ink" : "text-ink-soft hover:bg-beige")}>{tr(n.label)}</Link>
             ))}
           </div>
         </details>
         <div className="mt-auto flex flex-col gap-1 text-[14px]">
           <HelpButton className="mb-3 justify-center" />
-          {isAdmin && <Link href="/admin" className="rounded-xl px-3 py-2 text-ink-soft hover:bg-beige">Admin</Link>}
-          <button onClick={async () => { await logout(); router.replace("/"); }} className="rounded-xl px-3 py-2 text-left text-ink-soft hover:bg-beige">Sign out</button>
+          {isAdmin && <Link href="/admin" className="rounded-xl px-3 py-2 text-ink-soft hover:bg-beige">{tr("Admin")}</Link>}
+          <button onClick={async () => { await logout(); router.replace("/"); }} className="rounded-xl px-3 py-2 text-start text-ink-soft hover:bg-beige">{tr("Sign out")}</button>
         </div>
       </aside>
       <div className="flex min-h-dvh flex-col">
@@ -127,22 +134,23 @@ export function AppShell({ children, roles, allowOnboarding, wide }: { children:
           <Logo sub={false} />
           <div className="flex items-center gap-1">
             <HelpButton />
-            <Link href="/more" aria-label="More: other features and settings" aria-current={inMore ? "page" : undefined}
+            <Link href="/more" aria-label={tr("More: other features and settings")} aria-current={inMore ? "page" : undefined}
               className={cx("grid h-11 w-11 place-items-center rounded-full", inMore ? "bg-selected text-ink" : "text-ink-soft hover:bg-beige")}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="18.5" cy="12" r="1.7" /></svg>
             </Link>
           </div>
         </header>
         <main id="main" className={cx("mx-auto w-full flex-1 px-4 pb-28 pt-2 sm:px-8 lg:pb-12 lg:pt-8", wide ? "max-w-5xl" : "max-w-2xl")}>
-          {parent && <Link href={parent.href} className="mb-1 inline-flex min-h-11 items-center gap-1 text-[15px] text-sage"><span aria-hidden="true">‹</span> {parent.label}</Link>}
-          {inMore && !under("/more") && <Link href="/more" className="mb-1 inline-flex min-h-11 items-center gap-1 text-[15px] text-sage"><span aria-hidden="true">‹</span> More</Link>}
+          {parent && <Link href={parent.href} className="mb-1 inline-flex min-h-11 items-center gap-1 text-[15px] text-sage"><span aria-hidden="true" className="rtl-flip">‹</span> {tr(parent.label)}</Link>}
+          {inMore && !under("/more") && <Link href="/more" className="mb-1 inline-flex min-h-11 items-center gap-1 text-[15px] text-sage"><span aria-hidden="true" className="rtl-flip">‹</span>{" "}{tr("More")}</Link>}
           {children}
         </main>
-        <nav aria-label="Main mobile" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-background/97 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        <ReminderBanner />
+        <nav aria-label={tr("Main mobile")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-background/97 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
           {TABS.map((n) => (
             <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined}
               className={cx("flex min-h-[60px] flex-col items-center justify-center gap-0.5 pb-2 pt-2 text-[12px]", active(n.href) ? "font-semibold text-ink" : "text-muted")}>
-              <span className={cx("grid h-8 w-14 place-items-center rounded-full", active(n.href) && "bg-selected")}><Icon name={n.icon} /></span>{n.label}
+              <span className={cx("grid h-8 w-14 place-items-center rounded-full", active(n.href) && "bg-selected")}><Icon name={n.icon} /></span>{tr(n.label)}
             </Link>
           ))}
         </nav>

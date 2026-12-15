@@ -98,8 +98,9 @@ from app.modules.evidence.router import admin_router as content_admin_router, ro
 from app.modules.inner_map.router import router as inner_map_router  # noqa: E402
 from app.modules.moment.router import audio_router, router as moment_router  # noqa: E402
 from app.modules.support_circle.router import router as support_router  # noqa: E402
+from app.modules.beta.router import admin_router as beta_admin_router, router as beta_router  # noqa: E402
 
-for r in (evidence_router, content_admin_router, inner_map_router, moment_router, audio_router, support_router,
+for r in (beta_router, beta_admin_router, evidence_router, content_admin_router, inner_map_router, moment_router, audio_router, support_router,
           soundtrack_router, comfort_router, letters_router, wrapped_router, twin_router, twin_admin_router, today_router, thoughts_router, activities_router, cycle_router, auth_router, users_router, assessments_router, safety_router, companion_router, library_router, programmes_router,
           mood_router, journal_router, progress_router, subscriptions_router, payments_router, admin_router):
     app.include_router(r, prefix="/api")

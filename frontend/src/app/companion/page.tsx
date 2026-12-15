@@ -1,5 +1,6 @@
 "use client";
 import { t as tr } from "@/lib/i18n";
+import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -55,6 +56,7 @@ function CompanionInner() {
     setMsgs((m) => [...m, optimistic]);
     try {
       const r = await post(`/companion/conversations/${cid}/messages`, { content });
+      track("companion_message");
       setMsgs((m) => [...m.filter((x) => x.id !== "tmp"), r.user_message, r.reply]);
       setSafety(r.safety && r.safety.level !== "check_in" ? r.safety : null);
       setRefs(r.references || []);

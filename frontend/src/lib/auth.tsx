@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ApiError, get, post, tokenStore } from "./api";
+import { nativeReady } from "./native";
 import type { User } from "./types";
 
 interface AuthState {
@@ -19,11 +20,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const reload = useCallback(async () => {
     try {
+      await nativeReady;   // phone apps: load the saved session from the Keychain / Keystore first
       setUser(await get<User>("/auth/me"));
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         try {
-          setUser(await post<User>("/auth/refresh"));
+          setUser(await post<User>("/auth/refresh", tokenStore.get().refresh ? { refresh_token: tokenStore.get().refresh } : {}));
         } catch {
           setUser(null);
         }

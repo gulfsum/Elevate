@@ -1,5 +1,6 @@
 "use client";
 import { t as tr } from "@/lib/i18n";
+import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -150,6 +151,7 @@ function Editor({ entry, prompts, onClose }: { entry: any; prompts: any; onClose
     try {
       const body = { title: e.title || null, body: e.body, prompt: e.prompt, tags: e.tags, mood: e.mood ?? null, kind: e.kind ?? "free" };
       const r = e.id ? await put(`/journal/${e.id}`, body) : await post("/journal", body);
+      if (!e.id) track("journal_entry");
       onClose(r.safety && r.safety.level !== "check_in" ? r.safety : null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : tr("Couldn't save."));

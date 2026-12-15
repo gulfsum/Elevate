@@ -1,5 +1,6 @@
 "use client";
 import { t as tr, quote } from "@/lib/i18n";
+import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { useState } from "react";
 import { post, put, del, get } from "@/lib/api";
@@ -32,7 +33,7 @@ export function MoodCard({ checkin, onDone, ask }: { checkin: any; onDone: () =>
   const current = res?.entry?.feeling ?? checkin?.feeling;
   async function pick(f: string, t = tags) {
     setBusy(f);
-    try { setRes(await post("/mood/quick", { feeling: f, tags: t })); setChanging(false); onDone(); } finally { setBusy(null); }
+    try { setRes(await post("/mood/quick", { feeling: f, tags: t })); track("checkin_done"); setChanging(false); onDone(); } finally { setBusy(null); }
   }
   const response = res?.response ?? checkin?.response;
   const chosen = FEELINGS.find((f) => f.key === current);

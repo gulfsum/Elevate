@@ -35,6 +35,7 @@ class Preferences(BaseModel):
     companion: CompanionPrefs = Field(default_factory=CompanionPrefs)
     activities: ActivityPrefs = Field(default_factory=ActivityPrefs)
     show_all_features: bool = False
+    analytics: bool = True                   # anonymous-style usage counts (never content); off in Settings
 
 
 def load(profile) -> Preferences:  # noqa: ANN001

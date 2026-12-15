@@ -78,6 +78,8 @@ def apply_event(db: Session, ev: NormalisedEvent, record: bool = True) -> str:
         if old_plan != sub.plan:
             db.add(BillingEvent(user_id=sub.user_id, kind="plan_changed", plan=sub.plan, provider_ref=ev.subscription_id))
     elif ev.type == "subscription_deleted":
+        if ev.period_end and ev.provider in ("app_store", "play_store", "revenuecat"):
+            sub.current_period_end = ev.period_end   # store expiry: the paid period really has ended
         sub.status = "canceled"
         sub.cancel_at_period_end = False
         db.add(BillingEvent(user_id=sub.user_id, kind="canceled", plan=sub.plan, provider_ref=ev.subscription_id))

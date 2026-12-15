@@ -25,6 +25,7 @@ class RegisterIn(BaseModel):
     display_name: str = Field(min_length=1, max_length=80)
     accept_terms: bool
     accept_sensitive_data: bool
+    invite_code: str | None = Field(default=None, max_length=64)
 
 
 class LoginIn(BaseModel):
@@ -71,6 +72,9 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
     limit(request, "register", 5, 3600)
     if not (body.accept_terms and body.accept_sensitive_data):
         raise HTTPException(422, "Please accept the terms and the processing of wellbeing data to create an account.")
+    codes = get_settings().invite_codes
+    if codes and (body.invite_code or "").strip().lower() not in codes:
+        raise HTTPException(403, "EUNOIA is invite-only for now. Please enter the invite code you were sent.")
     problems = password_problems(body.password)
     if problems:
         raise HTTPException(422, " ".join(problems))

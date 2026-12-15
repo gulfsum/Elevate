@@ -37,7 +37,8 @@ export interface Subscription {
     cancel_at_period_end: boolean;
     past_due_since: string | null;
   };
-  payments_mode: "stripe" | "mock";
+  payments_mode: "stripe" | "mock" | "none";
+  beta?: boolean;
 }
 
 export interface Activity {

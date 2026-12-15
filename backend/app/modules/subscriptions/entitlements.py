@@ -36,7 +36,10 @@ def get_subscription(db: Session, user_id) -> Subscription | None:  # noqa: ANN0
 
 
 def user_plan(db: Session, user_id) -> str:  # noqa: ANN001
-    return effective_plan(get_subscription(db, user_id))
+    plan = effective_plan(get_subscription(db, user_id))
+    if plan == "free" and get_settings().beta_premium:
+        return "premium"   # invite-only beta: Premium features are free while the beta runs
+    return plan
 
 
 def user_limits(db: Session, user_id) -> dict:  # noqa: ANN001

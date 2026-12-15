@@ -32,7 +32,11 @@ def my_subscription(db: Session = Depends(get_db), user: User = Depends(get_curr
 
     sub = get_subscription(db, user.id)
     plan = effective_plan(sub)
+    beta = get_settings().beta_premium and plan == "free"
+    if beta:
+        plan = "premium"
     return {
+        "beta": beta,
         "effective_plan": plan, "limits": _limits_out(plan_limits(plan)),
         "subscription": None if not sub else {
             "plan": sub.plan, "interval": sub.interval, "status": sub.status, "provider": sub.provider,
@@ -41,6 +45,7 @@ def my_subscription(db: Session = Depends(get_db), user: User = Depends(get_curr
             "past_due_since": sub.past_due_since.isoformat() if sub.past_due_since else None},
         "payments_mode": get_settings().payments_provider,
     }
+
 
 
 class CheckoutIn(BaseModel):

@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.deps import get_current_user
 from app.modules.payments.processor import apply_event
-from app.modules.payments.providers import MockProvider, NormalisedEvent, PaymentsUnavailable, StripeProvider
+from app.modules.payments.providers import MockProvider, NormalisedEvent, PaymentsUnavailable, StripeProvider, parse_revenuecat
 from app.modules.users.models import User
 
 router = APIRouter(prefix="/payments", tags=["payments"])
@@ -24,6 +24,25 @@ async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
     except PaymentsUnavailable as e:
         raise HTTPException(503, str(e))
     except Exception:  # signature or payload error
+        raise HTTPException(400, "Invalid webhook")
+    if ev is None:
+        return {"status": "ignored"}
+    return {"status": apply_event(db, ev)}
+
+
+@router.post("/webhooks/revenuecat")
+async def revenuecat_webhook(request: Request, db: Session = Depends(get_db)):
+    """Apple and Google in-app purchases, relayed by RevenueCat. Authenticated by the shared Authorization value."""
+    expected = get_settings().revenuecat_webhook_auth
+    if not expected:
+        raise HTTPException(503, "In-app purchases are not configured")
+    import hmac as _hmac
+
+    if not _hmac.compare_digest(request.headers.get("authorization", ""), expected):
+        raise HTTPException(401, "Invalid webhook")
+    try:
+        ev = parse_revenuecat(await request.json())
+    except (ValueError, TypeError, KeyError):
         raise HTTPException(400, "Invalid webhook")
     if ev is None:
         return {"status": "ignored"}

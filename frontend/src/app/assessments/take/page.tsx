@@ -1,5 +1,6 @@
 "use client";
 import { t as tr } from "@/lib/i18n";
+import { track } from "@/lib/analytics";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
@@ -57,6 +58,7 @@ function Take() {
     setBusy(true);
     try {
       const r = await post(`/assessments/sessions/${s.id}/complete`);
+      track("checkup_completed");
       router.push(`/assessments/result?id=${r.result_id}`);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : tr("Couldn't finish."));

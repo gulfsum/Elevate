@@ -2,17 +2,28 @@
 import { t as tr } from "@/lib/i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useBeta } from "@/lib/beta";
 import { Button, ErrorText, Field, Input } from "@/components/ui";
 import { ApiError, post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { User } from "@/lib/types";
 import { AuthLayout } from "@/components/AuthLayout";
+import { track } from "@/lib/analytics";
 
 export default function Register() {
+  return <Suspense><RegisterInner /></Suspense>;
+}
+
+function RegisterInner() {
   const router = useRouter();
   const { setUser } = useAuth();
-  const [form, setForm] = useState({ display_name: "", email: "", password: "" });
+  const [form, setForm] = useState({ display_name: "", email: "", password: "", invite_code: "" });
+  const beta = useBeta();
+  useEffect(() => {   // invite links look like /register?invite=CODE
+    const code = new URLSearchParams(window.location.search).get("invite");
+    if (code) setForm((f) => ({ ...f, invite_code: code }));
+  }, []);
   const [terms, setTerms] = useState(false);
   const [sensitive, setSensitive] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,6 +35,7 @@ export default function Register() {
     try {
       const u = await post<User>("/auth/register", { ...form, accept_terms: terms, accept_sensitive_data: sensitive });
       setUser(u);
+      track("signed_up");
       router.replace("/onboarding");
     } catch (e) {
       setError(e instanceof ApiError ? e.message : tr("Couldn't create your account."));
@@ -34,6 +46,11 @@ export default function Register() {
   return (
     <AuthLayout title={tr("Create your space")} subtitle={tr("Private by default. You decide what to share.")}>
       <form onSubmit={submit} className="flex flex-col gap-5">
+        {beta?.invite_only && (
+          <Field label={tr("Invite code")} htmlFor="invite" hint={tr("EUNOIA is invite-only while we test it with a small group.")}>
+            <Input id="invite" required autoCapitalize="none" autoCorrect="off" maxLength={64} value={form.invite_code} onChange={(e) => setForm({ ...form, invite_code: e.target.value })} />
+          </Field>
+        )}
         <Field label={tr("What should we call you?")} htmlFor="name" hint={tr("A first name or nickname is fine.")}>
           <Input id="name" required maxLength={80} value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
         </Field>

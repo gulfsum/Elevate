@@ -1,5 +1,7 @@
 "use client";
 import { t as tr } from "@/lib/i18n";
+import { track } from "@/lib/analytics";
+import { softTap } from "@/lib/native";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -48,6 +50,7 @@ function Shell({ children, onExit, step, total }: { children: React.ReactNode; o
 const USEFUL = [[1, "Not really"], [2, "A little"], [3, "Yes"]] as const;
 
 function Player({ path, variant }: { path: string; variant: string | null }) {
+  useEffect(() => { track(variant === "short" ? "session_short_version" : "session_started"); }, [variant]);
   const router = useRouter();
   const s = useApi<any>(variant ? `${path}?variant=${variant}` : path);
   const [step, setStep] = useState<number | null>(null);
@@ -92,6 +95,7 @@ function Player({ path, variant }: { path: string; variant: string | null }) {
     setBusy(true); setErr(null);
     try {
       const r = await post(`${path}/complete`, { answers: a });
+      track("session_completed"); softTap();
       setDone(r);
       setStep(steps.length - 1);
     } catch (e) {

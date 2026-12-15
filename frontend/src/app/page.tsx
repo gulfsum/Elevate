@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { HelpButton, Logo } from "@/components/AppShell";
 import { LanguageLink } from "@/components/LanguageSwitch";
-import { ButtonLink } from "@/components/ui";
+import { Button, ButtonLink, Input } from "@/components/ui";
+import { post } from "@/lib/api";
+import { useBeta } from "@/lib/beta";
 import { get } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -12,7 +14,7 @@ interface Plan { key: string; name: string; monthly_aed: number; annual_aed: num
 
 const PILLARS = [
   { n: "01", title: "Understand", body: "Recognised screening questionnaires, like the PHQ-9 and GAD-7, alongside gentle reflective questions. Your answers are explained clearly and responsibly, never as a diagnosis." },
-  { n: "02", title: "Heal with intention", body: "Structured 4 to 24 week programmes built from evidence-informed approaches such as CBT, behavioural activation, ACT and self-compassion. You choose the focus and the pace." },
+  { n: "02", title: "Heal with intention", body: "Six-week pathways of short sessions, built from well-studied approaches such as CBT, ACT, behavioural activation and self-compassion. You choose the focus and the pace." },
   { n: "03", title: "Become stronger", body: "Daily check-ins, journaling and progress over time, with measured changes kept separate from interpretation. No invented percentages." },
 ];
 
@@ -20,6 +22,7 @@ export default function Landing() {
   const { user } = useAuth();
   const [plans, setPlans] = useState<Plan[]>([]);
   useEffect(() => { get("/subscriptions/plans").then((d) => setPlans(d.plans)).catch(() => {}); }, []);
+  const beta = useBeta();
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
@@ -43,6 +46,7 @@ export default function Landing() {
             <ButtonLink href={user ? "/dashboard" : "/register"} size="lg">{tr("Begin privately")}</ButtonLink>
             <ButtonLink href="#how" variant="secondary" size="lg">{tr("How it works")}</ButtonLink>
           </div>
+          {beta?.invite_only && !user && <p className="mt-6 text-[15px] text-ink-soft">{tr("EUNOIA is in a small, invite-only beta.")}{" "}<a href="#invite" className="underline">{tr("Ask for an invite")}</a>{" "}{tr("or sign up with the code you were sent.")}</p>}
           <p className="mt-6 text-sm text-muted">{tr("Not an emergency service. If you're in danger,")}{" "}<Link href="/help" className="underline">{tr("get help now")}</Link>.</p>
         </section>
 
@@ -70,11 +74,13 @@ export default function Landing() {
           </ul>
         </section>
 
+        {beta?.invite_only && !user && <InviteRequest />}
+
         {plans.length > 0 && (
           <section className="border-t border-line bg-beige/40">
             <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
               <h2 className="mb-2 text-3xl text-ink">{tr("Simple plans")}</h2>
-              <p className="mb-10 text-ink-soft">{tr("Start free. Upgrade when it helps. Cancel in one step.")}</p>
+              <p className="mb-10 text-ink-soft">{beta?.premium_free ? tr("Premium is free for everyone in the beta. Prices below apply after launch.") : tr("Start free. Upgrade when it helps. Cancel in one step.")}</p>
               <div className="grid gap-4 md:grid-cols-3">
                 {plans.map((p) => (
                   <div key={p.key} className={`rounded-[1.25rem] border bg-paper p-6 ${p.key === "premium" ? "border-sage" : "border-line"}`}>
@@ -97,5 +103,38 @@ export default function Landing() {
         </div>
       </footer>
     </div>
+  );
+}
+
+/** Invite-only beta: leave an email and which phone you use. We never reveal whether an address is already listed. */
+function InviteRequest() {
+  const [email, setEmail] = useState("");
+  const [platform, setPlatform] = useState<"iphone" | "android" | "web">("iphone");
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  async function send(e: React.FormEvent) {
+    e.preventDefault(); setState("busy");
+    try { await post("/beta/waitlist", { email, platform }); setState("done"); } catch { setState("error"); }
+  }
+  return (
+    <section id="invite" className="border-t border-line">
+      <div className="mx-auto max-w-xl px-5 py-20 text-center sm:px-8">
+        <h2 className="mb-3 text-3xl text-ink">{tr("Join the beta")}</h2>
+        <p className="mb-8 text-ink-soft">{tr("We're opening EUNOIA to a small group first, on iPhone, Android and the web. Leave your email and we'll send you an invite.")}</p>
+        {state === "done" ? <p className="rounded-2xl bg-selected px-5 py-4 text-ink">{tr("Thank you. We'll email you when there's a place for you.")}</p> : (
+          <form onSubmit={send} className="flex flex-col gap-3 text-start">
+            <label className="text-sm text-ink-soft" htmlFor="wl-email">{tr("Email")}</label>
+            <Input id="wl-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <div role="group" aria-label={tr("Which phone do you use?")} className="mt-1 grid grid-cols-3 gap-2">
+              {([["iphone", "iPhone"], ["android", "Android"], ["web", "Web"]] as const).map(([k, l]) => (
+                <button type="button" key={k} aria-pressed={platform === k} onClick={() => setPlatform(k)}
+                  className={`min-h-11 rounded-full border text-sm ${platform === k ? "border-primary bg-selected text-ink" : "border-line text-ink-soft"}`}>{k === "web" ? tr("Web") : l}</button>))}
+            </div>
+            {state === "error" && <p role="alert" className="text-sm text-alert">{tr("That didn't go through. Please try again.")}</p>}
+            <Button type="submit" size="lg" loading={state === "busy"} className="mt-2">{tr("Ask for an invite")}</Button>
+            <p className="text-center text-xs text-muted">{tr("We only use your email to send your invite and beta news. See our")}{" "}<Link href="/legal/privacy" className="underline">{tr("Privacy Policy")}</Link>.</p>
+          </form>
+        )}
+      </div>
+    </section>
   );
 }

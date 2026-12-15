@@ -9,6 +9,10 @@ import { cx, Loading } from "./ui";
 import { ReminderBanner } from "./ReminderBanner";
 import { get } from "@/lib/api";
 import { isNativeApp, refreshReminders } from "@/lib/reminders";
+import { FeedbackButton } from "./Feedback";
+import { setAnalyticsEnabled, track } from "@/lib/analytics";
+import { useBeta } from "@/lib/beta";
+import { storeLogout } from "@/lib/purchases";
 
 const I = {
   today: <path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" />,
@@ -88,7 +92,14 @@ export function AppShell({ children, roles, allowOnboarding, wide }: { children:
   const { logout } = useAuth();
   const path = usePathname();
   const router = useRouter();
+  const beta = useBeta();
   useEffect(() => { applyTheme(); return watchSystemTheme(); }, []);
+  // Beta analytics: which screens get used (the path only). Respects the Settings switch.
+  useEffect(() => {
+    if (!ready) return;
+    get("/users/me/preferences").then((p) => { setAnalyticsEnabled(p.analytics !== false); track("app_open"); }).catch(() => null);
+  }, [ready]);
+  useEffect(() => { if (ready) track("screen_view", path); }, [ready, path]);
   // In the phone app: keep the next two weeks of gentle reminders scheduled, and route reminder taps.
   useEffect(() => {
     if (!ready || !isNativeApp()) return;
@@ -101,6 +112,7 @@ export function AppShell({ children, roles, allowOnboarding, wide }: { children:
   const parent = parentKey ? PARENT[parentKey] : null;
   const active = (h: string) => under(h) || parent?.href === h;
   const inMore = !parent && (MORE.some((m) => under(m.href)) || under("/more"));
+  const more = MORE.filter((m) => m.href !== "/twin" || beta?.twin);
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-paper focus:px-3 focus:py-2">{tr("Skip to content")}</a>
@@ -117,7 +129,7 @@ export function AppShell({ children, roles, allowOnboarding, wide }: { children:
         <details className="group text-[14px]">
           <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-ink-soft hover:bg-beige [&::-webkit-details-marker]:hidden">{tr("More")}<span aria-hidden="true" className="rtl-flip transition-transform group-open:rotate-90">›</span></summary>
           <div className="mt-1 flex flex-col gap-0.5">
-            {MORE.map((n) => (
+            {more.map((n) => (
               <Link key={n.href} href={n.href} aria-current={under(n.href) ? "page" : undefined}
                 className={cx("rounded-xl px-3 py-2", under(n.href) ? "bg-beige text-ink" : "text-ink-soft hover:bg-beige")}>{tr(n.label)}</Link>
             ))}
@@ -125,8 +137,9 @@ export function AppShell({ children, roles, allowOnboarding, wide }: { children:
         </details>
         <div className="mt-auto flex flex-col gap-1 text-[14px]">
           <HelpButton className="mb-3 justify-center" />
+          <FeedbackButton label />
           {isAdmin && <Link href="/admin" className="rounded-xl px-3 py-2 text-ink-soft hover:bg-beige">{tr("Admin")}</Link>}
-          <button onClick={async () => { await logout(); router.replace("/"); }} className="rounded-xl px-3 py-2 text-start text-ink-soft hover:bg-beige">{tr("Sign out")}</button>
+          <button onClick={async () => { await storeLogout(); await logout(); router.replace("/"); }} className="rounded-xl px-3 py-2 text-start text-ink-soft hover:bg-beige">{tr("Sign out")}</button>
         </div>
       </aside>
       <div className="flex min-h-dvh flex-col">
@@ -134,6 +147,7 @@ export function AppShell({ children, roles, allowOnboarding, wide }: { children:
           <Logo sub={false} />
           <div className="flex items-center gap-1">
             <HelpButton />
+            <FeedbackButton />
             <Link href="/more" aria-label={tr("More: other features and settings")} aria-current={inMore ? "page" : undefined}
               className={cx("grid h-11 w-11 place-items-center rounded-full", inMore ? "bg-selected text-ink" : "text-ink-soft hover:bg-beige")}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="18.5" cy="12" r="1.7" /></svg>

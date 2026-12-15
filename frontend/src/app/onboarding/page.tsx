@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { track } from "@/lib/analytics";
+import { useEffect, useState } from "react";
 import { Logo } from "@/components/AppShell";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { FEELINGS } from "@/components/today";
@@ -38,6 +39,7 @@ export default function Onboarding() {
   const { setUser } = useAuth();
   const router = useRouter();
   const [step, setStep] = useState(0);
+  useEffect(() => { track("onboarding_started"); }, []);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [age, setAge] = useState("");
@@ -56,6 +58,7 @@ export default function Onboarding() {
     if (saved) return true;
     setBusy(true); setError(null);
     try {
+      track("onboarding_completed");
       await post("/users/onboarding", {
         display_name: (user?.display_name || "Friend").trim(), age_range: age, language: getLocale(), country: guessCountry(),
         current_challenges: chosen.flatMap((h) => h.goals), daily_minutes: minutes ?? 15,

@@ -221,8 +221,61 @@ class MockProvider:
         return None
 
 
+class NoPurchases:
+    """Purchases are switched off (invite-only beta). Every purchase action says so plainly."""
+    name = "none"
+
+    def _no(self, *a, **k):  # noqa: ANN002, ANN003
+        raise PaymentsUnavailable("Purchases aren't open yet. During the beta, Premium is free.")
+
+    create_checkout = change_plan = set_cancel_at_period_end = cancel_immediately = _no
+
+
 def get_provider():
     s = get_settings()
     if s.payments_provider == "stripe":
         return StripeProvider()
+    if s.payments_provider == "none":
+        return NoPurchases()
     return MockProvider()
+
+
+# --- Apple App Store and Google Play, through RevenueCat ------------------------------------------------------
+# The phone apps buy with StoreKit / Play Billing through the RevenueCat SDK, logged in with our user id. RevenueCat
+# verifies receipts with Apple and Google and sends one webhook format for both stores. Docs:
+# https://www.revenuecat.com/docs/integrations/webhooks/event-types-and-fields
+
+_RC_ACTIVE = {"INITIAL_PURCHASE", "RENEWAL", "PRODUCT_CHANGE", "UNCANCELLATION", "NON_RENEWING_PURCHASE"}
+
+
+def _ms(v) -> datetime | None:  # noqa: ANN001
+    return datetime.fromtimestamp(int(v) / 1000, tz=timezone.utc) if v else None
+
+
+def parse_revenuecat(body: dict) -> NormalisedEvent | None:
+    """RevenueCat webhook body -> the same normalised event the Stripe webhook produces."""
+    ev = body.get("event") or {}
+    etype, eid = ev.get("type"), ev.get("id")
+    if not etype or not eid or etype == "TEST":
+        return None
+    user_id = ev.get("app_user_id")
+    product = ev.get("new_product_id") if etype == "PRODUCT_CHANGE" and ev.get("new_product_id") else ev.get("product_id")
+    plan, interval = (get_settings().store_products.get(product or "", ":").split(":") + [None])[:2]
+    plan, interval = plan or None, interval or None
+    store = (ev.get("store") or "").lower()
+    common = dict(id=f"rc_{eid}", provider="app_store" if store == "app_store" else "play_store" if store == "play_store" else "revenuecat",
+                  user_id=user_id, subscription_id=ev.get("original_transaction_id") or ev.get("transaction_id"),
+                  plan=plan, interval=interval, period_end=_ms(ev.get("expiration_at_ms")), raw_type=etype,
+                  amount_minor=round(float(ev["price_in_purchased_currency"]) * 100) if ev.get("price_in_purchased_currency") else None,
+                  currency=ev.get("currency"), reference=ev.get("transaction_id"))
+    if etype == "INITIAL_PURCHASE":
+        return NormalisedEvent(type="checkout_completed", status="active", cancel_at_period_end=False, **common)
+    if etype in _RC_ACTIVE:
+        return NormalisedEvent(type="subscription_updated", status="active", cancel_at_period_end=False, **common)
+    if etype == "CANCELLATION":   # auto-renew turned off: access continues until the period ends
+        return NormalisedEvent(type="subscription_updated", cancel_at_period_end=True, **common)
+    if etype == "BILLING_ISSUE":
+        return NormalisedEvent(type="invoice_failed", **common)
+    if etype == "EXPIRATION":
+        return NormalisedEvent(type="subscription_deleted", **common)
+    return None

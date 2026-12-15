@@ -7,7 +7,8 @@ import { PrefsCard } from "@/components/PrefsCard";
 import { ThemePicker } from "@/components/ThemePicker";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Button, Card, ErrorText, Field, Input, Loading, Notice, PageHeader, Select } from "@/components/ui";
-import { ApiError, get, patch, post } from "@/lib/api";
+import { ApiError, get, patch, post, put } from "@/lib/api";
+import { setAnalyticsEnabled } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/useApi";
 
@@ -24,6 +25,7 @@ export default function Settings() {
 
 function SettingsInner() {
   const me = useApi<any>("/users/me");
+  const prefs = useApi<any>("/users/me/preferences");
   const { reload, setUser } = useAuth();
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
@@ -86,6 +88,15 @@ function SettingsInner() {
               <span><span className="block font-medium">{tr(l)}</span><span className="text-sm text-muted">{tr(d)}</span></span>
             </label>
           ))}
+          {prefs.data && (
+            <label className="flex gap-4 rounded-2xl border border-line p-4 min-h-12">
+              <input type="checkbox" className="mt-1" checked={prefs.data.analytics !== false} onChange={(e) => wrap(async () => {
+                const on = e.target.checked;
+                await put("/users/me/preferences", { ...prefs.data, analytics: on }); setAnalyticsEnabled(on); prefs.reload();
+              }, tr("Privacy choice updated."))} />
+              <span><span className="block font-medium">{tr("Usage statistics")}</span><span className="text-sm text-muted">{tr("Count which screens and features you use, so we can improve EUNOIA during the beta. Never what you write, feel or choose.")}</span></span>
+            </label>
+          )}
         </div>
       </Card>
 

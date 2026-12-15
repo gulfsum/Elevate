@@ -1,0 +1,160 @@
+@import "tailwindcss";
+/* Arabic typefaces, bundled so Arabic looks the same on every device (SIL Open Font License).
+   Only the Arabic subsets are loaded; Latin text keeps the system fonts. */
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@import "@fontsource/noto-naskh-arabic/arabic-400.css";
+@import "@fontsource/noto-naskh-arabic/arabic-600.css";
+
+@theme {
+  /* ===== EUNOIA design tokens (3.0). Semantic names first; components use these, never raw hex. =====
+     Light is the default. Dark values live in [data-theme="dark"] below and override the same names.
+     Every text/background pairing here is checked for WCAG 2.2 AA in tests/contrast.test.ts. */
+  --color-background: #F1EEE4;          /* warm ivory */
+  --color-surface: #FAF8F2;             /* reading surface (soft, never pure white) */
+  --color-surface-secondary: #E9E5DA;   /* quiet fills, tracks */
+  --color-primary: #46675E;             /* deep sage-teal: buttons, links, selected (5.4:1 on ivory) */
+  --color-primary-hover: #3B5A51;
+  --color-primary-foreground: #FAF8F2;
+  --color-text-primary: #263D34;        /* deep forest */
+  --color-text-secondary: #4A5E55;
+  --color-text-muted: #52645B;
+  --color-border: #DDD7C9;              /* decorative dividers */
+  --color-border-strong: #7E8B83;       /* inputs and control outlines (3:1) */
+  --color-success: #3B6448;
+  --color-success-soft: #E1EADB;
+  --color-warning: #7A4E14;
+  --color-warning-soft: #F3E7D3;
+  --color-error: #9B2C2C;
+  --color-error-soft: #F6E3DF;
+  /* Brand surfaces from the EUNOIA palette */
+  --color-signature: #789B91;           /* soft sage-teal: brand accents, illustrations, large fills only */
+  --color-programme: #DCE5D5;           /* eucalyptus tint: the programme card */
+  --color-programme-strong: #B5C5AE;    /* eucalyptus */
+  --color-reflection: #DCE7EC;          /* powder-blue tint: reflections, the daily thought */
+  --color-reflection-strong: #A9C5D5;   /* powder blue */
+  --color-editorial: #E6DCCB;           /* soft sand: letters and special reflections */
+  --color-on-editorial: #263D34;
+  --color-selected: #DCE5D5;            /* selected chips, mood choice */
+
+  /* Older names, kept so every page follows the theme. They point at the semantic tokens. */
+  --color-ink: var(--color-text-primary);
+  --color-ink-soft: var(--color-text-secondary);
+  --color-muted: var(--color-text-muted);
+  --color-line: var(--color-border);
+  --color-ivory: var(--color-background);
+  --color-paper: var(--color-surface);
+  --color-beige: var(--color-surface-secondary);
+  --color-sand: var(--color-border);
+  --color-sage: var(--color-primary);
+  --color-sage-deep: var(--color-primary-hover);
+  --color-sage-soft: var(--color-selected);
+  --color-amber: var(--color-warning);
+  --color-amber-soft: var(--color-warning-soft);
+  --color-alert: var(--color-error);
+  --color-alert-soft: var(--color-error-soft);
+  --color-cream: var(--color-editorial);
+  --color-forest: var(--color-on-editorial);
+  --color-moss: var(--color-text-muted);
+
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, "Noto Sans Arabic", sans-serif;
+  --radius-xl2: 1.25rem;
+}
+
+/* Warm dark mode: forest tones, never pure black. */
+html[data-theme="dark"] {
+  --color-background: #192A21;
+  --color-surface: #30483A;
+  --color-surface-secondary: #263D34;
+  --color-primary: #A9C5D5;             /* powder blue accent */
+  --color-primary-hover: #BCD3E0;
+  --color-primary-foreground: #192A21;
+  --color-text-primary: #F1EEE4;
+  --color-text-secondary: #C3CEC4;
+  --color-text-muted: #BAC6BC;
+  --color-border: #3D564A;
+  --color-border-strong: #86A092;
+  --color-success: #B5C5AE;
+  --color-success-soft: #2C4436;
+  --color-warning: #E9BB84;
+  --color-warning-soft: #3B3122;
+  --color-error: #F4A79D;
+  --color-error-soft: #44261F;
+  --color-signature: #789B91;
+  --color-programme: #36513F;
+  --color-programme-strong: #B5C5AE;
+  --color-reflection: #2A4140;
+  --color-reflection-strong: #A9C5D5;
+  --color-editorial: #3A4A3E;
+  --color-on-editorial: #F1EEE4;
+  --color-selected: #3A5546;
+  color-scheme: dark;
+}
+
+/* Letter paper: letters and share cards always read as light paper, in either theme. */
+.paper-light {
+  --color-background: #F6F2E8; --color-surface: #FBF8F1; --color-surface-secondary: #EDE6D8;
+  --color-text-primary: #263D34; --color-text-secondary: #3F5249; --color-text-muted: #52645B;
+  --color-border: #E3DDD0; --color-border-strong: #7E8B83; --color-primary: #46675E; --color-primary-hover: #3B5A51; --color-primary-foreground: #FAF8F2;
+  --color-selected: #DCE5D5; --color-warning: #7A4E14; --color-warning-soft: #F3E7D3; --color-error: #9B2C2C; --color-error-soft: #F6E3DF;
+  --color-editorial: #E6DCCB; --color-on-editorial: #263D34;
+  --color-ink: var(--color-text-primary); --color-ink-soft: var(--color-text-secondary); --color-muted: var(--color-text-muted);
+  --color-line: var(--color-border); --color-ivory: var(--color-background); --color-paper: var(--color-surface); --color-beige: var(--color-surface-secondary);
+  --color-sand: var(--color-border); --color-sage: var(--color-primary); --color-sage-deep: var(--color-primary-hover); --color-sage-soft: var(--color-selected);
+  --color-amber: var(--color-warning); --color-amber-soft: var(--color-warning-soft); --color-alert: var(--color-error); --color-alert-soft: var(--color-error-soft);
+  --color-cream: var(--color-editorial); --color-forest: var(--color-on-editorial); --color-moss: var(--color-text-muted);
+  color: var(--color-ink);
+}
+
+html { background: var(--color-background); color: var(--color-text-primary); font-family: var(--font-sans); color-scheme: light; -webkit-text-size-adjust: 100%; }
+body { min-height: 100dvh; -webkit-font-smoothing: antialiased; }
+@layer base {
+  h1, h2, h3 { font-family: var(--font-serif); letter-spacing: -0.01em; }
+}
+.font-display { font-family: var(--font-serif); letter-spacing: -0.01em; }
+:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; border-radius: 8px; }
+body { line-height: 1.5; }
+::selection { background: var(--color-sage-soft); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in { animation: fade-in 200ms ease-out both; }
+  @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+}
+
+input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); }
+
+@media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+
+/* Story (Wrapped) and gentle motion */
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 360ms cubic-bezier(.2,.7,.2,1) both; }
+  .rise-2 { animation: rise 360ms 80ms cubic-bezier(.2,.7,.2,1) both; }
+  .rise-3 { animation: rise 360ms 160ms cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .letter-in { animation: letter-in 240ms ease-out both; }
+  @keyframes letter-in { from { opacity: 0; transform: translateY(10px) scale(.995); } to { opacity: 1; transform: none; } }
+}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+/* Respect reduced motion everywhere, including transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ===== Arabic and right-to-left =====
+   Layouts use logical utilities (ms-, pe-, start-, text-start), so they mirror on their own.
+   Direction-bearing glyphs (chevrons) carry .rtl-flip. Arabic gets its own typefaces and a little more line height,
+   and never letter-spacing or uppercase, which break joined Arabic script. */
+html:lang(ar) {
+  --font-sans: "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+  --font-serif: "Noto Naskh Arabic", "IBM Plex Sans Arabic", "Iowan Old Style", Georgia, serif;
+}
+html:lang(ar) body { line-height: 1.7; }
+html:lang(ar) :is(h1, h2, h3, p, span, a, button, label, li, blockquote):not(.latin) { letter-spacing: 0 !important; text-transform: none !important; }
+html:lang(ar) .font-display, html:lang(ar) :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.45; }
+[dir="rtl"] .rtl-flip { scale: -1 1; }
+[dir="rtl"] .rtl-flip.rotate-90, [dir="rtl"] details[open] > summary .rtl-flip { rotate: -90deg; }
+/* Latin brand marks keep their own letterforms inside Arabic text. */
+.latin { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }

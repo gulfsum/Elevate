@@ -14,3 +14,4 @@ stripe==17.1.0
 anthropic==2.18.0
 python-multipart==0.0.34
 httpx==0.29.0
+sentry-sdk==3.1.0

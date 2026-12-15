@@ -37,8 +37,10 @@ if settings.sentry_dsn:  # optional error monitoring; install sentry-sdk to enab
     try:
         import sentry_sdk
 
-        sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.environment, send_default_pii=False,
-                        max_request_body_size="never")
+        # Errors only, with no personal content: no request bodies, no user info, no local variables, no SQL values.
+        sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.environment, max_request_body_size="never",
+                        data_collection={"user_info": False, "http_bodies": [], "database_query_data": False,
+                                         "stack_frame_variables": False})
     except ImportError:
         log.warning("SENTRY_DSN set but sentry-sdk not installed")
 

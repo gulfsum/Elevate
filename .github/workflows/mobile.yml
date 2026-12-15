@@ -1,0 +1,56 @@
+name: Mobile apps
+# Builds the Android app (a debug APK you can install on a phone) and checks the iOS app compiles, widget included.
+# Release builds for the stores are signed on Aser's accounts: see docs/LAUNCH.md.
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["frontend/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["frontend/**", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "API address the app talks to (e.g. https://api.yourdomain.com)"
+        required: false
+
+env:
+  NEXT_PUBLIC_CLIENT: mobile
+  NEXT_PUBLIC_API_URL: ${{ inputs.api_url || vars.EUNOIA_API_URL || 'https://api.example.invalid' }}
+  NEXT_PUBLIC_REVENUECAT_IOS_KEY: ${{ vars.REVENUECAT_IOS_KEY }}
+  NEXT_PUBLIC_REVENUECAT_ANDROID_KEY: ${{ vars.REVENUECAT_ANDROID_KEY }}
+  NEXT_PUBLIC_SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build:static
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: frontend/android
+      - uses: actions/upload-artifact@v4
+        with: { name: eunoia-android-debug, path: frontend/android/app/build/outputs/apk/debug/*.apk }
+
+  ios:
+    runs-on: macos-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run build:static
+      - run: npx cap sync ios
+      - name: Build for the simulator (no signing)
+        working-directory: frontend/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40
+          test ${PIPESTATUS[0]} -eq 0

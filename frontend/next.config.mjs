@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const isExport = process.env.NEXT_OUTPUT === "export";
-const apiOrigin = process.env.API_ORIGIN || "http://localhost:8000";
+// API_HOSTPORT is the API's private address on Render (render.yaml); API_ORIGIN wins when set.
+const apiOrigin = process.env.API_ORIGIN || (process.env.API_HOSTPORT ? `http://${process.env.API_HOSTPORT}` : "http://localhost:8000");
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },

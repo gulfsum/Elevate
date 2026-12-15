@@ -1,5 +1,10 @@
 # Deployment guide
 
+**For the beta launch, use Render:** `render.yaml` at the repository root is a Blueprint that creates everything
+(Postgres 16 with daily backups and point-in-time recovery on paid plans, Redis, the API, the website and the nightly
+purge job). Step-by-step, with the values to paste, is in `docs/LAUNCH.md`. The rest of this page is the general shape
+if you later move to AWS, GCP or a UAE region.
+
 ## Recommended production shape
 
 - **API:** the backend container behind a load balancer with TLS, at least 2 instances.
@@ -19,7 +24,8 @@
 4. **Seed:** `python -m app.cli seed`. In production, content is created as draft and unverified.
 5. **Admins:** `python -m app.cli create-admin ops@... --role admin` and at least two `--role clinical_admin` accounts
    (the two-person rule needs two).
-6. **Clinical sign-off:** clinicians approve content and verify sources in the admin console (see the register).
+6. **Content:** the beta runs with `CONTENT_REQUIRE_APPROVAL=false`, so the wellness content is shown as written.
+   Set it to `true` if you later want each item approved in the admin console before it is shown.
 
 ## Anthropic (AI companion)
 
@@ -38,13 +44,14 @@
 3. Enable the Customer Portal if you want users to manage cards there.
 4. Test with Stripe test mode and `stripe listen --forward-to localhost:8000/api/payments/webhooks/stripe`.
 
-Native apps must use Apple and Google in-app purchase for these subscriptions (see DEVELOPMENT_LOG.md).
+Native apps use Apple and Google in-app purchase through RevenueCat (webhook `/api/payments/webhooks/revenuecat`,
+`PAYMENTS_PROVIDER` stays `stripe` for the web, or `none` while the beta keeps Premium free).
 
 ## Monitoring
 
 - `GET /api/health` for load-balancer checks.
 - JSON logs to your log platform. They contain no user content by design.
-- Optional Sentry: `pip install sentry-sdk` and set `SENTRY_DSN` (PII sending disabled).
+- Sentry: set `SENTRY_DSN`. It sends no request bodies, user details, query data or local variables.
 - Alerts worth setting: 5xx rate, webhook failures, urgent safety-event spikes (admin metrics), AI error rate, AI cost per day.
 
 ## Docker images
@@ -58,4 +65,4 @@ network proxy blocks package downloads inside containers. Build them in CI befor
 - [ ] `alembic check` shows no pending model changes
 - [ ] Crisis numbers verified this quarter (SAFETY.md)
 - [ ] Any change to the companion prompt or model has passed the red-team set
-- [ ] Privacy policy and terms reviewed by counsel (the current pages are placeholders)
+- [ ] Privacy policy and terms dates updated if what the app collects changed (`frontend/src/content/legal.ts`)

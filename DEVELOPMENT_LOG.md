@@ -206,3 +206,34 @@ Not done yet / before launch:
 - Arabic for Pathways B–F session content and audio scripts (their names, descriptions and weekly titles are Arabic; sessions show in English with Arabic around them), check-up questionnaires (need officially validated Arabic versions of PHQ-9/GAD-7 etc.), library articles, Twin.
 - Native-speaker editorial review of all Arabic, and bilingual clinical review of the clinical wording and the Arabic safety patterns.
 - Build and test the native widget and notifications on real devices; real bundle id and App Group.
+
+## Launch readiness: invite-only beta, hosting, phone apps, store kit (Dec 15)
+
+Aser decided to launch without a clinical or legal review and learn from real users. The app is framed as self-guided
+wellness, not therapy; the crisis safety layer stays on. Step-by-step launch guide: `docs/LAUNCH.md`.
+
+- **Arabic everywhere a tester will go.** Pathways B to F (every week, full and short versions), the 7 audio scripts and
+  the reflective check-ups (`backend/app/i18n/ar_content_bf.py`). Server error messages show in Arabic too. Validated
+  screenings (PHQ-9 and others) stay in English with a note until officially validated Arabic versions are added.
+- **Wellness labels.** "Draft, pending clinical review" became "Wellness guide by EUNOIA" with a plain not-therapy note.
+  Production runs with `CONTENT_REQUIRE_APPROVAL=false`.
+- **Invite-only beta.** `BETA_INVITE_CODES` (invite links fill the code in), `BETA_PREMIUM` (everyone gets Premium free),
+  `PAYMENTS_PROVIDER=none`. Website waitlist for people without a code. Sign-up limit raised to 20 an hour per network.
+- **Feedback and usage statistics.** Feedback button on every screen (encrypted, admins only). Usage statistics are an
+  allowlist of event names and screens, never content, and can be turned off in Settings. Admin > Beta shows testers,
+  the onboarding-to-week-two funnel, features, screens, feedback and the waitlist (CSV).
+- **Store purchases.** RevenueCat for Apple and Google (`/api/payments/webhooks/revenuecat`), restore and manage links,
+  auto-renew text. Off during the beta.
+- **Hosting.** `render.yaml` Blueprint: Postgres 16 with backups, Redis, API, web, nightly purge. Sentry without personal data.
+- **Phone apps.** Native iOS and Android projects committed, with the Daily Thought widget wired in, secure token
+  storage, splash and status bar. iPhone only for now. CI builds both on every push.
+- **Store kit.** `docs/STORE_LISTING.md` (EN and AR text, keywords, age rating, App Privacy, Data safety, reviewer notes)
+  and `docs/store/` screenshots. Plain privacy policy and terms in both languages.
+- **Fixes found by testing as a new user:** Arabic pages briefly rendered English and React redrew them (hydration
+  mismatch); the feedback sheet opened inside the header on phones; mood labels at the end of a session were English in
+  Arabic; admins were sent through onboarding before reaching the console.
+- **Tests:** `frontend/demo/usability/journeys-launch.cjs` runs the real stack: invite sign-up, onboarding, a full first
+  session of every pathway B to F (Arabic for C to F and B), feedback, plan screen, Twin hidden, legal pages, the
+  statistics switch and the admin dashboard.
+
+Still to confirm with Aser: prices (AED 49 / 99) and the UAE crisis numbers (999, 998, 800 HOPE).

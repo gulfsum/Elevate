@@ -13,7 +13,7 @@ export function LegalDoc({ doc }: { doc: Record<"en" | "ar", { title: string; in
     <main className="mx-auto max-w-2xl px-5 py-12">
       <Link href="/" className="text-sm text-muted underline">{tr("Back")}</Link>
       <h1 className="mb-2 mt-6 text-4xl">{d.title}</h1>
-      <p className="mb-8 text-sm text-muted">{tr("Last updated {date}", { date: UPDATED })}</p>
+      <p className="mb-8 text-sm text-muted">{tr("Last updated {date}", { date: tr(UPDATED) })}</p>
       <p className="mb-8 text-[17px] leading-relaxed text-ink">{d.intro}</p>
       {d.sections.map((s) => (
         <section key={s.h} className="mb-7">

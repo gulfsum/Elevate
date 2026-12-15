@@ -310,6 +310,10 @@ function handle(method: string, path: string, body: any): any {
   let mm: RegExpMatchArray | null = null;
 
   if (p === "/health") return { status: "ok" };
+  // Launch beta: same switches as production (Premium free, Twin off); invite codes are off so anyone can try the preview.
+  if (p === "/beta/status") return { invite_only: false, premium_free: true, twin: false };
+  if (p === "/beta/events") return { recorded: (body?.events ?? []).length };
+  if (p === "/beta/waitlist") return { status: "added" };
   if (p === "/subscriptions/plans" || p.startsWith("/safety/resources")) return G[p] ?? G["/safety/resources"];
   if (p === "/auth/login") { user = { ...demoUser }; return user; }
   if (p === "/auth/register") { user = { ...demoUser, display_name: body.display_name || "Layla", email: body.email, onboarding_completed: false }; return user; }
@@ -319,6 +323,7 @@ function handle(method: string, path: string, body: any): any {
   if (!user) throw new HttpError(401, "Please sign in.");
 
   if (p === "/auth/me") return user;
+  if (p === "/beta/feedback") { (window as any).__feedback = [...((window as any).__feedback ?? []), body]; return { status: "received" }; }
   if (p === "/users/onboarding") {
     PERSONAL = { focus_areas: body.current_challenges ?? [], daily_minutes: body.daily_minutes ?? null, checkin_time: null };
     user = { ...user, display_name: body.display_name, onboarding_completed: true }; G["/users/me"] = { ...G["/users/me"], ...body, ...user };
@@ -335,7 +340,8 @@ function handle(method: string, path: string, body: any): any {
   }
   if (p === "/users/me/export") return { note: "In the real app this downloads all your data as JSON.", profile: G["/users/me"] };
   if (p === "/users/me/delete" || p === "/auth/change-password") throw new HttpError(400, "This is turned off in the preview.");
-  if (p.startsWith("/subscriptions/") && method === "POST") throw new HttpError(400, "Payments are turned off in the preview. In the real app this opens Stripe checkout (in-app purchase on iPhone).");
+  if (p.startsWith("/subscriptions/") && method === "POST") throw new HttpError(400, "Purchases aren't open yet. During the beta, Premium is free.");
+  if (p === "/subscriptions/me") return { ...G[p], effective_plan: "premium", beta: true, payments_mode: "none" };
 
   // mood
   if (p === "/mood" && method === "POST") {

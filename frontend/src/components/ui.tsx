@@ -2,6 +2,7 @@
 import { t as tr } from "@/lib/i18n";
 import Link from "next/link";
 import { forwardRef, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 /* EUNOIA component kit (3.0). Every component reads the semantic colour tokens in globals.css,
    so light and dark themes come for free. One look per action: primary, secondary, quiet. */
@@ -224,7 +225,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     return () => { document.removeEventListener("keydown", key); document.body.style.overflow = prev; opener?.focus?.(); };
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Rendered at the end of <body>: a sheet opened from the (blurred) header would otherwise be clipped to it.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <button aria-label={tr("Close")} className="absolute inset-0 bg-[#0d1712]/40" onClick={onClose} tabIndex={-1} />
       <div ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
@@ -236,6 +238,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

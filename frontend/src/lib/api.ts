@@ -4,7 +4,7 @@
  * - Native (Capacitor/static export): set NEXT_PUBLIC_API_URL and NEXT_PUBLIC_CLIENT=mobile; tokens are kept by
  *   `tokenStore`. Replace the default store with a Keychain/Keystore-backed plugin in the native shell.
  */
-import { getLocale } from "./i18n";
+import { getLocale, t } from "./i18n";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public data?: unknown) {
@@ -88,7 +88,8 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   if (!res.ok) {
     const detail = data?.detail;
     const msg = typeof detail === "string" ? detail : Array.isArray(detail) ? detail.map((d: any) => d.msg).join(" ") : "Something went wrong.";
-    throw new ApiError(res.status, msg, data);
+    // Server messages are English; show the Arabic when the app has one.
+    throw new ApiError(res.status, t(msg), data);
   }
   if (MOBILE && data && typeof data === "object" && "access_token" in data) {
     tokenStore.set({ access: (data as any).access_token, refresh: (data as any).refresh_token });

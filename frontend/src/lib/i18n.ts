@@ -19,7 +19,19 @@ export const LOCALES: { key: Locale; label: string; native: string }[] = [
 import { LANG_KEY as KEY } from "./lang-boot";
 export { LANG_BOOT } from "./lang-boot";
 const subs = new Set<() => void>();
-let current: Locale = read();
+// Starts in English so the first render matches the server's HTML (otherwise React reports a hydration mismatch
+// and redraws the page). LocaleRoot switches to the saved language before the first paint.
+let current: Locale = "en";
+
+/** Switch to the language saved on this device. Called once, before the first paint. */
+export function loadSavedLocale() {
+  const l = read();
+  if (l !== current) {
+    current = l;
+    applyLocale(l);
+    subs.forEach((f) => f());
+  }
+}
 
 function read(): Locale {
   try {

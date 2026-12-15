@@ -118,10 +118,10 @@ function SettingsInner() {
       <Card className="border-alert/30">
         <h2 className="mb-1 text-xl">{tr("Delete account")}</h2>
         <p className="mb-4 text-sm text-muted">{tr("Permanently deletes your account and all your data, and cancels any subscription immediately. This can't be undone.")}</p>
-        <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); wrap(async () => { await post("/users/me/delete", del); setUser(null); router.replace("/"); }, tr("Account deleted.")); }}>
+        <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); wrap(async () => { await post("/users/me/delete", { ...del, confirm: "DELETE" }); setUser(null); router.replace("/"); }, tr("Account deleted.")); }}>
           <Field label={tr("Password")} htmlFor="dp"><Input id="dp" type="password" value={del.password} onChange={(e) => setDel({ ...del, password: e.target.value })} /></Field>
-          <Field label={tr("Type \"DELETE\" to confirm")} htmlFor="dc"><Input id="dc" value={del.confirm} onChange={(e) => setDel({ ...del, confirm: e.target.value })} /></Field>
-          <div><Button type="submit" variant="danger" disabled={del.confirm !== "DELETE" || !del.password}>{tr("Delete my account")}</Button></div>
+          <Field label={tr("Type \"{word}\" to confirm", { word: tr("DELETE") })} htmlFor="dc"><Input id="dc" value={del.confirm} onChange={(e) => setDel({ ...del, confirm: e.target.value })} /></Field>
+          <div><Button type="submit" variant="danger" disabled={del.confirm.trim().toUpperCase() !== tr("DELETE") || !del.password}>{tr("Delete my account")}</Button></div>
         </form>
       </Card>
     </div>

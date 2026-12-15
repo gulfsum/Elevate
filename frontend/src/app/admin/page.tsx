@@ -9,7 +9,8 @@ import { useApi } from "@/lib/useApi";
 const TABS = ["Beta", "Overview", "Users", "Clinical governance", "Evidence library", "Audit log"] as const;
 
 export default function Admin() {
-  return <AppShell roles={["admin", "clinical_admin"]}><AdminInner /></AppShell>;
+  // Staff reach the console without the personal onboarding.
+  return <AppShell roles={["admin", "clinical_admin"]} allowOnboarding><AdminInner /></AppShell>;
 }
 
 function AdminInner() {

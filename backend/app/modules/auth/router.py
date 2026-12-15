@@ -69,7 +69,7 @@ def user_out(user: User) -> dict:
 
 @router.post("/register", status_code=201)
 def register(body: RegisterIn, request: Request, response: Response, db: Session = Depends(get_db)):
-    limit(request, "register", 5, 3600)
+    limit(request, "register", 20, 3600)  # a beta group often signs up together on one Wi-Fi
     if not (body.accept_terms and body.accept_sensitive_data):
         raise HTTPException(422, "Please accept the terms and the processing of wellbeing data to create an account.")
     codes = get_settings().invite_codes

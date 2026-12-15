@@ -257,7 +257,7 @@ function Player({ path, variant }: { path: string; variant: string | null }) {
             {FEELINGS.map((f) => (
               <button key={f.key} role="radio" aria-checked={answers.feel === FEEL_SCORE[f.key]} onClick={() => setA("feel", FEEL_SCORE[f.key])}
                 className={cx("flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border-2 transition", answers.feel === FEEL_SCORE[f.key] ? "border-primary bg-selected" : "border-transparent bg-surface")}>
-                <span className="text-[28px] leading-none" aria-hidden="true">{f.emoji}</span><span className="text-[13px] text-ink-soft">{f.label}</span>
+                <span className="text-[28px] leading-none" aria-hidden="true">{f.emoji}</span><span className="text-[13px] text-ink-soft">{tr(f.label)}</span>
               </button>))}
           </div>
           <Footer primary={<Primary onClick={() => finish()} disabled={readOnly}>{readOnly ? tr("Can't save right now") : tr("Finish session")}</Primary>} />

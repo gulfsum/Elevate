@@ -9,6 +9,8 @@ import { track } from "@/lib/analytics";
 import { AppShell } from "@/components/AppShell";
 import { Badge, Button, Card, ErrorText, Loading, Notice, PageHeader, cx } from "@/components/ui";
 import { ApiError, post } from "@/lib/api";
+
+const PLAN_NAME: Record<string, string> = { free: "Free", premium: "Premium", elite: "Elite" };
 import { useApi } from "@/lib/useApi";
 import type { Subscription } from "@/lib/types";
 
@@ -71,10 +73,10 @@ function BillingInner() {
 
       <Card className="mb-6">
         <p className="text-sm text-muted">{tr("Current plan")}</p>
-        <p className="font-display text-3xl capitalize">{sub.effective_plan}</p>
+        <p className="font-display text-3xl capitalize">{tr(PLAN_NAME[sub.effective_plan] ?? sub.effective_plan)}</p>
         {sub.subscription && sub.subscription.plan !== "free" && (
           <div className="mt-2 space-y-1 text-sm text-ink-soft">
-            <p>{tr("Status:")}{" "}<Badge tone={sub.subscription.status === "past_due" ? "alert" : "sage"}>{sub.subscription.status.replace("_", " ")}</Badge>{" "}{tr("· billed")}{" "}{sub.subscription.interval === "year" ? "yearly" : "monthly"}</p>
+            <p>{tr("Status:")}{" "}<Badge tone={sub.subscription.status === "past_due" ? "alert" : "sage"}>{sub.subscription.status.replace("_", " ")}</Badge>{" "}{tr("· billed")}{" "}{sub.subscription.interval === "year" ? tr("yearly") : tr("monthly")}</p>
             {sub.subscription.current_period_end && <p>{sub.subscription.cancel_at_period_end || sub.subscription.status === "canceled" ? tr("Access until") : tr("Renews on")} {new Date(sub.subscription.current_period_end).toLocaleDateString()}</p>}
             {sub.subscription.status === "past_due" && <p className="text-alert">{tr("Your last payment failed. Please update your payment method; access continues for a short grace period.")}</p>}
           </div>

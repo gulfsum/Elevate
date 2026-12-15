@@ -132,3 +132,12 @@ def test_gentle_reminder_copy_never_mentions_feelings_or_streaks(user_client):
     assert "streak" not in text and "missed" not in text
     ar = user_client.get("/api/users/me/notification-messages", headers=AR).json()
     assert ARABIC.search(str(ar))
+
+
+def test_reflective_checkups_are_arabic(premium_client):
+    c = premium_client
+    cat = c.get("/api/assessments/catalog", headers=AR).json()
+    reflective = [x for x in cat if not x["validated"]]
+    assert reflective and all(ARABIC.search(x["name"]) and ARABIC.search(x["description"]) for x in reflective)
+    s = c.post("/api/assessments/sessions", json={"instrument_key": reflective[0]["key"]}, headers=AR).json()
+    assert ARABIC.search(str(s))

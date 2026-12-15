@@ -24,7 +24,7 @@ LOCALISED_PATHS = (
     "/api/today", "/api/mood/quick", "/api/mood/today", "/api/activities", "/api/programmes", "/api/moment",
     "/api/safety/resources", "/api/users/me/journey", "/api/users/me/notification-messages", "/api/audio",
     "/api/reflections/weekly", "/api/evidence", "/api/thoughts", "/api/journal/prompts", "/api/subscriptions/plans",
-    "/api/soundtrack",
+    "/api/soundtrack", "/api/assessments",
 )
 # Never translate these keys: they hold what people wrote or chose to name things.
 USER_KEYS = frozenset({"answers", "answer", "notes", "personal_goals", "display_name", "text_user",

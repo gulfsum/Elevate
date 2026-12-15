@@ -328,7 +328,7 @@ def test_audio_scripts_have_text_and_durations(client):
     lst = client.get("/api/audio").json()
     assert {a["key"] for a in lst} == {"grounding", "morning", "evening", "self_compassion", "mindfulness", "difficult_day", "sleep"}
     for a in SCRIPTS.values():
-        assert a["minutes"] >= 1 and all(s["text"] for s in a["segments"]) and a["review"].startswith("Draft")
+        assert a["minutes"] >= 1 and all(s["text"] for s in a["segments"]) and a["review"] == "Wellness guide by EUNOIA"
     assert client.get("/api/audio/grounding").json()["segments"]
 
 

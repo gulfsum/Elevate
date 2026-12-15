@@ -1,5 +1,5 @@
 "use client";
-import { t as tr } from "@/lib/i18n";
+import { t as tr, useLocale } from "@/lib/i18n";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { Badge, ButtonLink, Card, Loading, Notice, PageHeader } from "@/components/ui";
@@ -7,6 +7,7 @@ import { useApi } from "@/lib/useApi";
 
 export default function Assessments() {
   const cat = useApi<any[]>("/assessments/catalog");
+  const locale = useLocale();
   const results = useApi<any[]>("/assessments/results");
   const validated = (cat.data ?? []).filter((c) => c.validated && c.enabled);
   const reflective = (cat.data ?? []).filter((c) => !c.validated && c.enabled);
@@ -32,6 +33,7 @@ export default function Assessments() {
       {cat.loading ? <Loading /> : (
         <>
           <h2 className="mb-4 mt-10 text-2xl">{tr("Recognised screenings")}</h2>
+          {locale === "ar" && <p className="mb-4 text-sm text-muted">{tr("These screenings appear in English, exactly as published, so their scores stay accurate. Officially validated Arabic versions will be added.")}</p>}
           <div className="grid gap-4 md:grid-cols-2">{validated.map(item)}</div>
           <h2 className="mb-2 mt-10 text-2xl">{tr("Reflective explorations")}</h2>
           <p className="mb-4 text-sm text-muted">{tr("Written for EUNOIA to help you notice patterns. They're not validated tests and don't produce scores.")}</p>

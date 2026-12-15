@@ -1194,4 +1194,5 @@ export const AR: Record<string, string> = {
   "About {n} minutes.": "نحو {n} دقائق.",
   "Wellness guide by EUNOIA": "دليل عافية من EUNOIA",
   "References were gathered while writing and haven't all been independently checked.": "جُمعت المراجع أثناء الكتابة، ولم يُتحقَّق منها جميعًا بشكل مستقل.",
+  "These screenings appear in English, exactly as published, so their scores stay accurate. Officially validated Arabic versions will be added.": "تظهر هذه الاستبيانات بالإنجليزية كما نُشرت تمامًا، لتبقى نتائجها دقيقة. وستُضاف النسخ العربية المعتمدة رسميًا.",
 };
